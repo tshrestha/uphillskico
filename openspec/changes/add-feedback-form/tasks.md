@@ -34,15 +34,15 @@
 - [x] 5.1 Add a `/feedback.html` must-revalidate rule to `public/_headers` and `/feedback.html` to `scripts/url-matrix.js`. Verify `dist/_headers` has the rule.
 - [x] 5.2 Search `dist/` and the repository, including `git log -p` on the branch, for `mailto:` and the owner's email address, typing it in the terminal only. Verify there are no matches.
 - [x] 5.3 Run `node scripts/parity-check.js .baseline/dist dist`. Verify the only differences are the added `/feedback.html` page and its sitemap `<loc>`.
-- [ ] 5.4 On the Netlify deploy preview:
+- [x] 5.4 On the Netlify deploy preview:
   - confirm the `feedback` form is listed in the Netlify Forms dashboard
   - submit once with scripts (an inline confirmation appears and gets focus) and once with scripts disabled (Netlify's success page appears)
   - submit once with `bot-field` filled through devtools, and check it isn't delivered as a verified submission
   - check the browser console shows no CSP violations
 
   Verify the two genuine submissions appear in the dashboard with every field.
-- [ ] 5.5 Run `npm run lighthouse -- <preview-url>` and `node scripts/url-matrix.js <preview-url> --no-host-variants`. Verify `/feedback.html` meets every budget and returns 200 with no redirect, and that no other page regressed.
-- [ ] 5.6 Ask the owner to review the D4 page copy on the preview. Verify they sign off before merging.
+- [x] 5.5 Run `npm run lighthouse -- <preview-url>` and `node scripts/url-matrix.js <preview-url> --no-host-variants`. Verify `/feedback.html` meets every budget and returns 200 with no redirect, and that no other page regressed.
+- [x] 5.6 Ask the owner to review the D4 page copy on the preview. Verify they sign off before merging.
 
 ## Workflow follow-up
 
