@@ -201,3 +201,7 @@
   - on the phone, no pin or label overlaps the docked card or the compass
   - the camera checks, the behaviour and camera suites, and the poster overlays (≤ 2.3 grey levels) all pass
 - [x] 12.2 Keep the bigger terrain off the main thread: generate the mesh in the vertex shader from the height texture, and make the poster capture remove stale files. Verify the local mobile Lighthouse median for `/` is performance ≥ 95 with TBT under 50 ms, and that glides hold 60 fps on a GPU.
+
+## 13. Owner feedback from the fourth review
+
+- [x] 13.1 Stretch the map north–south so the resorts spread out: add `MAP_VIEW.stretchNS` (1.6×) to the world mapping. Verify that pins span about 12–88% of the desktop width (up from 26–74%), that heads stay below the title band, that nothing overlaps the docked card on a phone, and that the behaviour, camera, hover and drag suites and the poster overlays pass.

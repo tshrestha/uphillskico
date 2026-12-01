@@ -11,6 +11,9 @@ const DEG = Math.PI / 180;
 export const MAP_VIEW = {
   // Vertical exaggeration, so 3 km of relief reads across a 400 km map
   exaggeration: 12,
+  // North–south stretch, so the resorts spread across the screen (north is
+  // to the right); like the vertical exaggeration, a deliberate distortion
+  stretchNS: 1.6,
   shapes: {
     // Desktop and tablet landscape
     wide: {
@@ -70,8 +73,9 @@ export function poleFraction(rank, count) {
  * @param {object} terrain - src/assets/terrain/terrain.json
  */
 export function createWorld(terrain) {
-  const { crop, kmPerDegLon, kmPerDegLat, minElevation, maxElevation } =
-    terrain;
+  const { crop, kmPerDegLon, minElevation, maxElevation } = terrain;
+  // World km per degree of latitude, stretched north–south
+  const kmPerDegLat = terrain.kmPerDegLat * MAP_VIEW.stretchNS;
   const lng0 = (crop.west + crop.east) / 2;
   const lat0 = (crop.south + crop.north) / 2;
   const k = MAP_VIEW.exaggeration / 1000;

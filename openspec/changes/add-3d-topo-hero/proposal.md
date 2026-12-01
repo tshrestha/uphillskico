@@ -10,7 +10,7 @@ The home page hero draws each resort as a stylised mountain whose height is its 
   - The map covers the mountains and the Front Range cities of Denver, Boulder and Colorado Springs, which are labelled for orientation. City locations come from USGS GNIS.
   - The map spans the hero's full width and sits at its foot. Its terrain runs off the screen's sides, fades into the sky at the far horizon, and fades into the page below.
   - A compass shows the orientation: north to the right, west into the map.
-  - The camera sits in the east looking west, so south to north runs left to right across the hero.
+  - The camera sits in the east looking west, so south to north runs left to right across the hero. Like the heights, north–south is stretched (1.6×), so the resorts spread across the screen.
 - Each resort is a pin at its real location. The pin's height shows its uphill rank, so taller still means better access.
 - Add resort locations as a separate data file, `src/data/resort-locations.json`, keyed by resort slug. Each entry has a latitude, a longitude and the ID of its public source: an OpenStreetMap ski area, or a USGS GNIS feature where OpenStreetMap has none.
   - `resorts.json` doesn't change and keeps its rule that every fact comes from the resort's official source.
