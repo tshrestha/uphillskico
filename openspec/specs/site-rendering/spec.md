@@ -38,7 +38,7 @@ Every page that shows a resort's policy SHALL label that policy with its season,
 - **THEN** its ticket shows no season label
 
 ### Requirement: Public page URLs are stable
-The site SHALL serve its pages at exactly these URLs, each returning HTTP 200 from a static file: `/`, `/trailmaps.html`, `/trailmaps/aspen.html`, `/trailmaps/monarch.html`, `/trailmaps/cooper.html` and `/about.html`. It SHALL NOT add redirects for any of them.
+The site SHALL serve its pages at exactly these URLs, each returning HTTP 200 from a static file: `/`, `/trailmaps.html`, `/trailmaps/aspen.html`, `/trailmaps/monarch.html`, `/trailmaps/cooper.html`, `/about.html` and `/feedback.html`. It SHALL NOT add redirects for any of them.
 
 #### Scenario: Each public page URL resolves directly
 - **WHEN** any of the listed URLs is requested
@@ -46,7 +46,7 @@ The site SHALL serve its pages at exactly these URLs, each returning HTTP 200 fr
 
 #### Scenario: No URL changes across the migration
 - **WHEN** the set of HTML page paths in the new build is compared with the previous build
-- **THEN** every previous path is still present and unchanged, and the only new path is `/about.html`
+- **THEN** every previous path is still present and unchanged, and the only new path is `/feedback.html`
 
 #### Scenario: Host-level URL variants unchanged
 - **WHEN** host-generated variants such as `/trailmaps`, `/trailmaps/` or `/trailmaps/aspen/` are requested
