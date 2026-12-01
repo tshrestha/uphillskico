@@ -25,7 +25,7 @@ import {
   FRAGMENT,
   hazeRange,
   detailFor,
-  buildMesh,
+  gridVertexCount,
 } from "./map-style.js";
 import terrain from "./assets/terrain/terrain.json";
 import heightmapUrl from "./assets/terrain/heightmap.webp?url";
@@ -141,9 +141,9 @@ export async function createTerrainView({ controller, onLost }) {
     terrain.width,
     terrain.height,
   );
-  // The full grid, on the same smoothed surface the shader samples, so the
-  // live view matches the posters captured from it
-  const mesh = buildMesh(heights, terrain, world);
+  // Let the browser breathe between decoding the heightmap and setting up
+  // WebGL, so neither shows up as one long task
+  await new Promise((resolve) => setTimeout(resolve));
   const { program, uniforms: u } = compile(gl);
 
   // Heights as a float texture: the shader samples it smoothly per pixel
@@ -171,18 +171,9 @@ export async function createTerrainView({ controller, onLost }) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
+  // No vertex buffers: the vertex shader builds the grid from the heights
   const vao = gl.createVertexArray();
-  gl.bindVertexArray(vao);
-  const attribute = (location, data, size) => {
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(location);
-    gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
-  };
-  attribute(0, mesh.positions, 3);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-  gl.bindVertexArray(null);
+  const vertexCount = gridVertexCount(terrain);
   gl.enable(gl.DEPTH_TEST);
 
   /* ---- Colours, from CSS so both themes follow the site's tokens ---- */
@@ -207,7 +198,11 @@ export async function createTerrainView({ controller, onLost }) {
 
   /* ---- Camera ---- */
   const shapeName = () => (narrow.matches ? "narrow" : "wide");
-  let overview = overviewCamera(world, shapeName());
+  // The opening view frames every resort and city
+  const contentPoints = [...pins, ...places].map((p) =>
+    world.toWorld(p.lat, p.lng, p.elevation),
+  );
+  let overview = overviewCamera(world, shapeName(), contentPoints);
   let cam = overview;
   let framed = null;
   let glide = null;
@@ -323,7 +318,7 @@ export async function createTerrainView({ controller, onLost }) {
     gl.uniform1f(u.u_interval, CONTOUR_METRES);
     gl.uniform1f(u.u_detail, detailFor(zoom));
     gl.bindVertexArray(vao);
-    gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_INT, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
     gl.bindVertexArray(null);
   }
 
@@ -379,7 +374,7 @@ export async function createTerrainView({ controller, onLost }) {
     requestRender();
   });
   const onShape = () => {
-    overview = overviewCamera(world, shapeName());
+    overview = overviewCamera(world, shapeName(), contentPoints);
     glide = null;
     cam = destination();
     requestRender();
@@ -468,7 +463,7 @@ export async function createTerrainView({ controller, onLost }) {
      */
     capture(shape, width, lineScale, frame) {
       const height = Math.round(width / MAP_VIEW.shapes[shape].aspect);
-      const camera = overviewCamera(world, shape);
+      const camera = overviewCamera(world, shape, contentPoints);
       canvas.width = width;
       canvas.height = height;
       draw(viewProjection(camera), camera, 1, lineScale, frame, null);

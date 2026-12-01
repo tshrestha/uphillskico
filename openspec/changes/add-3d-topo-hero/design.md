@@ -88,7 +88,9 @@ The build check for `specs/hero-map` ("Locations and resorts stay in step") runs
 
 ### D3. Renderer: plain WebGL2, loaded on demand
 `src/terrain3d.js` is loaded with a dynamic `import()` (see D9 for when).
-- **Mesh:** one grid matching the heightmap's pixels (256 × 289), with smooth normals and skirt walls. It's built in `src/map-style.js` and always uses the full grid, so the live view matches the posters captured from it. About 74,000 vertices is light work even for phones.
+- **Mesh:** built entirely on the GPU. The vertex shader derives each vertex's grid cell from `gl_VertexID` and reads its smoothed height from the height texture. With no vertex buffers, the page does no geometry work.
+  - Building the 160k-vertex mesh on the CPU had cost about 75 ms (plus garbage collection) under Lighthouse's 4× throttling, which took mobile TBT to 203 ms and performance to 94.
+  - On the GPU, the local mobile median is performance 98 with TBT 0 ms. Glides still hold 60 fps.
 - **Shading:**
   - Hillshade lit from the west, matching the site's "lit from the west" look.
   - Elevation tint.
@@ -153,7 +155,10 @@ This is what makes the "taller means better" scenario hold on screen.
 
 ### D7. Two stage shapes, precomputed at build time
 The camera's framing depends on aspect ratio. A phone needs a narrower, deeper view to keep every pin on screen.
-- **Two shapes:** the map stage has one fixed aspect ratio per breakpoint. Wide (2.2:1, pitch 27°) is for desktop. Narrow (1.3:1, pitch 58°) is for phones: from the east the model is wider than it is deep, so a steeper view and a landscape-shaped stage fill a phone better than a portrait one.
+- **Full width at the hero's foot (third review):** both stage shapes span the hero's full width. The overview is framed on the resorts and cities, not on the whole terrain (`overviewCamera(world, shape, points)`), so the terrain runs off the sides and the bottom, and only its far edge fades into the sky. The content box's top leaves room for the tallest pole under the title band.
+  - The terrain crop was widened to W −109.6°, E −103.8°, S 35.2°, N 42.7° (about 500 × 830 km, into Utah, Wyoming and New Mexico), so even the far side of the landscape spans the screen. That's still real USGS data, and the heightmap is 352 × 455 px, 156 KB.
+  - Because framing now depends on the resort and city locations, they're part of the poster hash.
+- **Two shapes:** the map stage has one fixed aspect ratio per breakpoint. Wide (2.4:1, pitch 25°, full width) is for desktop. At 1440 px the stage is 600 px tall; at 1920 px, 800. Narrow (1.3:1, pitch 50°) is for phones, with the flag card and compass docked in the map's foreground: from the east the model is wider than it is deep, so a steeper view and a landscape-shaped stage fill a phone better than a portrait one.
 - **Title band:** each shape has one (25% of the stage height wide, 15% narrow). The hero title may overlap it, and pin heads must stay below it.
 - **Precomputed positions:** the build projects every pin for both shapes and writes them as CSS custom properties (`--wx/--wy` and `--nx/--ny`, in % of the stage). A media query picks the set to use.
 - **One framing per shape:** the live renderer uses the same two framings, so poster, markers and 3D line up exactly.

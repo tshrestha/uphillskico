@@ -103,9 +103,19 @@ export const mapResorts = resorts
 // Where each pin stands in the opening view of both stage shapes, so the
 // prerendered markers line up with the poster and the 3D view
 const world = createWorld(terrain);
+// The opening view frames the resorts and cities (elevations rounded as the
+// browser reads them back from the markup, so both fit the same camera)
+const contentPoints = [
+  ...mapResorts.map((r) =>
+    world.toWorld(r.lat, r.lng, Math.round(r.elevation)),
+  ),
+  ...Object.values(places).map((p) =>
+    world.toWorld(p.lat, p.lng, Math.round(heightAt(field, p.lat, p.lng))),
+  ),
+];
 const views = {
-  w: viewProjection(overviewCamera(world, "wide")),
-  n: viewProjection(overviewCamera(world, "narrow")),
+  w: viewProjection(overviewCamera(world, "wide", contentPoints)),
+  n: viewProjection(overviewCamera(world, "narrow", contentPoints)),
 };
 const pct = (n) => (n * 100).toFixed(2);
 
@@ -189,8 +199,6 @@ export const mapPoster = (() => {
   return {
     wide: { light: set("wide", "light"), dark: set("wide", "dark") },
     narrow: { light: set("narrow", "light"), dark: set("narrow", "dark") },
-    // Largest stage width each shape is drawn at, for sizes
-    wideMax: Math.min(...posterMeta.widths.wide),
   };
 })();
 

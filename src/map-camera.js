@@ -1,11 +1,9 @@
 // Camera and projection for the hero map, shared by the build (prerendered
 // marker positions, poster framing) and the browser (the WebGL view and live
-// markers), so all three line up exactly. Pure math: no DOM.
+// markers), so all three line up exactly. Pure math: no DOM, no imports.
 //
 // World units are kilometres: x runs east, y up, z south. The camera sits
 // east of its target looking west, so screen right is north.
-
-import { EDGE } from "./map-style.js";
 
 const DEG = Math.PI / 180;
 
@@ -16,9 +14,9 @@ export const MAP_VIEW = {
   shapes: {
     // Desktop and tablet landscape
     wide: {
-      aspect: 2.2,
+      aspect: 2.4,
       fov: 26,
-      pitch: 27,
+      pitch: 25,
       framedPitch: 40,
       // Width of terrain framed around a selected resort, and how far below
       // the stage centre it sits (NDC), leaving room for the flag above it
@@ -26,7 +24,10 @@ export const MAP_VIEW = {
       framedShift: -0.3,
       // Where the overview's terrain must fit, in normalised device coords.
       // The band above `top` is sky that the hero title may overlap.
-      content: { left: -0.96, right: 0.96, top: 0.36, bottom: -0.97 },
+      // Where the resorts and cities must fit in the opening view (NDC).
+      // The top leaves room for the tallest pole under the title band; the
+      // terrain itself runs off the sides and the bottom.
+      content: { left: -0.92, right: 0.92, top: 0.2, bottom: -0.8 },
       // How far down the stage the hero title may reach (fraction of height).
       // Pin heads must stay below it.
       titleBand: 0.25,
@@ -35,11 +36,12 @@ export const MAP_VIEW = {
     narrow: {
       aspect: 1.3,
       fov: 30,
-      pitch: 58,
+      pitch: 50,
       framedPitch: 50,
       framedWidthKm: 46,
       framedShift: -0.2,
-      content: { left: -0.95, right: 0.95, top: 0.62, bottom: -0.97 },
+      // The bottom keeps clear of the flag card docked at the stage's foot
+      content: { left: -0.92, right: 0.92, top: 0.4, bottom: -0.5 },
       titleBand: 0.15,
     },
   },
@@ -211,32 +213,16 @@ export function project(matrix, [x, y, z]) {
   return { x: (cx / cw + 1) / 2, y: (1 - cy / cw) / 2, depth: cw };
 }
 
-// Points the opening view must fit: the crop's outline at ground level
-// (where the terrain has faded away) and, inside the soft edge, the
-// fully drawn area up to the highest peaks
-function corners(world) {
-  const inset = EDGE.fade;
-  const pts = [];
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      pts.push([sx * world.halfX, world.bottom, sz * world.halfZ]);
-      pts.push([
-        sx * (world.halfX - inset),
-        world.top,
-        sz * (world.halfZ - inset),
-      ]);
-    }
-  }
-  return pts;
-}
-
 /**
- * The whole-map camera for a stage shape: as close as possible while the
- * model fits the shape's content box, resting on the bottom of the stage
+ * The whole-map camera for a stage shape: as close as possible while every
+ * resort and city fits the shape's content box. The terrain around them
+ * runs off the stage's sides and bottom, and fades into the sky only at its
+ * far edge.
  * @param {ReturnType<typeof createWorld>} world
  * @param {"wide"|"narrow"} shapeName
+ * @param {number[][]} points - World points of the resorts and cities
  */
-export function overviewCamera(world, shapeName) {
+export function overviewCamera(world, shapeName, points) {
   const shape = MAP_VIEW.shapes[shapeName];
   const box = shape.content;
   const base = {
@@ -248,7 +234,7 @@ export function overviewCamera(world, shapeName) {
     shiftX: 0,
     shiftY: 0,
   };
-  const pts = corners(world);
+  const pts = points;
   const bounds = (distance) => {
     const m = viewProjection({ ...base, distance });
     let minX = Infinity;

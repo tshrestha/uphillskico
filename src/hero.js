@@ -20,8 +20,8 @@ const HIT_RADIUS = 36;
 const LIFT = 12;
 // Sideways travel (px) before a touch drag starts previewing resorts
 const SCRUB_START = 8;
-// The flag's pole length, and the gap above a card docked under the map
-// (both match .ridge-flag in home.css)
+// The flag's pole length, and the gap below a card docked at the map's foot
+// (the pole matches .ridge-flag in home.css)
 const FLAG_POLE = 30;
 const DOCK_GAP = 10;
 
@@ -233,12 +233,12 @@ function createMap(stage, map, { onJump, onActivate }) {
 
     flag.classList.toggle("is-docked", narrow.matches);
     if (narrow.matches) {
-      // Phones: park the card just below the map, in space the hero keeps
-      // for it, so it covers neither the title nor any pins
+      // Phones: park the card at the map's foot, below the resorts and
+      // cities, so it covers neither the title nor any pins
       card.style.setProperty("--shift", `${size.w / 2 - px}px`);
       card.style.setProperty(
         "--lift",
-        `${size.h - py + FLAG_POLE + DOCK_GAP + card.offsetHeight}px`,
+        `${size.h - DOCK_GAP - py + FLAG_POLE}px`,
       );
       return;
     }

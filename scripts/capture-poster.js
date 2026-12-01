@@ -23,7 +23,7 @@ import { launch } from "chrome-launcher";
 import sharp from "sharp";
 import { format } from "prettier";
 import { Buffer } from "buffer";
-import { writeFileSync } from "fs";
+import { writeFileSync, readdirSync, unlinkSync } from "fs";
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { posterHash } from "../src/data/poster-hash.js";
@@ -32,18 +32,18 @@ import { MAP_VIEW } from "../src/map-camera.js";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "src/assets/terrain");
 
-// Poster widths (px) for each stage shape. Wide stages are at most about
-// 1,380 CSS px across; narrow ones fill a phone or portrait tablet.
+// Poster widths (px) for each stage shape. Both stages span the screen's
+// width: a desktop or laptop for wide, a phone or portrait tablet for narrow.
 export const POSTER_WIDTHS = {
-  wide: [1380, 2070, 2760],
+  wide: [1440, 2160, 2880],
   narrow: [480, 860, 1290],
 };
 // The CSS width each shape's stage is typically shown at, so each poster
 // width is drawn with the line thickness a screen of that density gets
-const TYPICAL_CSS_WIDTH = { wide: 1380, narrow: 400 };
+const TYPICAL_CSS_WIDTH = { wide: 1440, narrow: 400 };
 // Where each shape's stage typically sits in the hero (fractions of its
 // height), for the part of the sky gradient the terrain's edges fade into
-const TYPICAL_FRAME = { wide: [0.36, 1], narrow: [0.487, 0.903] };
+const TYPICAL_FRAME = { wide: [0.333, 1], narrow: [0.584, 1] };
 const THEMES = ["light", "dark"];
 const PORT = 4391;
 
@@ -139,9 +139,18 @@ const files = [];
 for (const { theme, shape, width, png } of captures) {
   const name = `poster-${shape}-${theme}-${width}.webp`;
   const info = await sharp(png)
-    .webp({ quality: 64, alphaQuality: 70, effort: 6 })
+    .webp({ quality: 58, alphaQuality: 70, effort: 6 })
     .toFile(join(outDir, name));
   files.push({ name, width, height: info.height, kb: info.size / 1024 });
+}
+
+// Remove posters from earlier widths or shapes that weren't written now
+const written = new Set(files.map((f) => f.name));
+for (const name of readdirSync(outDir)) {
+  if (/^poster-.*\.webp$/.test(name) && !written.has(name)) {
+    unlinkSync(join(outDir, name));
+    console.log(`  removed stale ${name}`);
+  }
 }
 
 const meta = {

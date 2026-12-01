@@ -18,15 +18,16 @@ The home page hero SHALL show a 3D topographic map built from public elevation d
 - **THEN** every resort and city stands on fully drawn terrain, clear of the map's faded edge
 
 ### Requirement: The map blends into the page
-The map SHALL have no hard edge. Its terrain SHALL fade out towards its edges into the sky behind it, and the hero SHALL fade into the page below it, in the whole-map view and when zoomed in.
+The map SHALL span the hero's full width and sit at its foot, with no hard edge. Its terrain SHALL run off the screen's sides, fade into the sky at its far edge, and fade into the page at the hero's foot, in the whole-map view and when zoomed in.
 
 #### Scenario: Whole map in view
-- **WHEN** the home page shows the whole map
-- **THEN** the terrain fades out at every edge, with no outline, wall or cut visible
+- **WHEN** the home page shows the whole map, on desktop or a phone
+- **THEN** the terrain spans the full width and reaches the bottom of the hero
+- **AND** its far edge fades into the sky, with no outline, wall or cut visible
 
 #### Scenario: Zoomed in
 - **WHEN** a resort is framed and the terrain fills the map's area
-- **THEN** the terrain fades out at the area's sides and bottom instead of stopping at a straight edge
+- **THEN** the terrain still runs off the sides and fades into the page at the hero's foot, instead of stopping at a straight edge
 
 #### Scenario: Into the page
 - **WHEN** a visitor scrolls past the hero
@@ -41,7 +42,7 @@ The map SHALL show a compass marking north (to the right) and west (into the map
 
 #### Scenario: Phone
 - **WHEN** the home page shows the whole map on a narrow screen
-- **THEN** the compass sits just below the map, beside the docked flag card, without covering it
+- **THEN** the compass sits in the map's foreground, beside the docked flag card, without covering it
 
 #### Scenario: Without JavaScript
 - **WHEN** the home page is loaded with JavaScript disabled

@@ -193,3 +193,11 @@
 - [x] 11.2 Add a compass (N right, W into the map), flattened to the camera's pitch: in the stage's lower-left on desktop, and below the map beside the docked flag card on phones. Verify it's in the HTML without JavaScript, and covers none of the title, the pins or the flag card in either shape.
 - [x] 11.3 Make the mountains more perceptible: 12× exaggeration, a lower and stronger light, and peaks whitening into snow. Verify the camera checks (pin heads below the title band, A-Basin's neighbours ≥ 40 px apart) and the behaviour and camera suites still pass.
 - [x] 11.4 Improve contour quality: sample heights per pixel with a cubic B-spline from a float texture, and draw finer lines. Verify in 2× crops that contours are smooth curves with no zig-zag, and that glides hold 60 fps on a GPU at a 2× desktop canvas.
+
+## 12. Owner feedback from the third review
+
+- [x] 12.1 Make the map span the full width and start at the bottom of the hero. Make the stages full width (wide 2.4:1). Frame the overview on the resorts and cities so the terrain runs off the sides and the foot, and widen the terrain crop so its far side also spans the screen. Dock the phone's flag card and compass in the map's foreground. Verify:
+  - at 1440 px, 1920 px and a 400 px phone, the terrain spans the width and reaches the hero's foot
+  - on the phone, no pin or label overlaps the docked card or the compass
+  - the camera checks, the behaviour and camera suites, and the poster overlays (≤ 2.3 grey levels) all pass
+- [x] 12.2 Keep the bigger terrain off the main thread: generate the mesh in the vertex shader from the height texture, and make the poster capture remove stale files. Verify the local mobile Lighthouse median for `/` is performance ≥ 95 with TBT under 50 ms, and that glides hold 60 fps on a GPU.

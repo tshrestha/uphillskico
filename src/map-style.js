@@ -1,5 +1,6 @@
-// How the hero map's terrain looks: shaders, light, contour spacing, how it
-// fades into the sky, and the mesh built from the heightmap. Everything here
+// How the hero map's terrain looks: shaders, light, contour spacing and how
+// it fades into the sky. The terrain mesh is built on the GPU from the
+// heightmap texture, so the page does no geometry work. Everything here
 // decides the rendered pixels, so the committed posters depend on it:
 // changing this file (or MAP_VIEW, the terrain or the --map-*/--sky-*
 // palette) means re-running `npm run poster`, which the build enforces.
@@ -53,20 +54,48 @@ export const hazeRange = (distance) => [distance * 0.85, distance * 1.7];
  * none at the whole-map view, all once well zoomed in */
 export const detailFor = (zoom) => Math.min(1, Math.max(0, (zoom - 2) / 4));
 
+// The terrain grid, built from the vertex index: two triangles per cell
+// between heightmap samples, each vertex raised to the smoothed height there
+// (the cubic B-spline's value at a sample, a [1 4 1]/6 filter each way)
 export const VERTEX = `#version 300 es
-layout(location = 0) in vec3 a_pos;
+precision highp float;
+precision highp int;
 uniform mat4 u_vp;
+uniform highp sampler2D u_heights;
+uniform ivec2 u_size;
+uniform vec2 u_half;
+uniform float u_exaggeration;
 out vec3 v_pos;
 out float v_depth;
+const ivec2 corners[6] = ivec2[6](
+  ivec2(0, 0), ivec2(0, 1), ivec2(1, 0),
+  ivec2(1, 0), ivec2(0, 1), ivec2(1, 1)
+);
 void main() {
-  v_pos = a_pos;
-  vec4 clip = u_vp * vec4(a_pos, 1.0);
+  int cols = u_size.x - 1;
+  int cell = gl_VertexID / 6;
+  ivec2 p = ivec2(cell % cols, cell / cols) + corners[gl_VertexID % 6];
+  float h = 0.0;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      float w = (i == 0 ? 4.0 : 1.0) * (j == 0 ? 4.0 : 1.0) / 36.0;
+      h += w * texelFetch(u_heights, clamp(p + ivec2(i, j), ivec2(0), u_size - 1), 0).r;
+    }
+  }
+  vec2 xz = (vec2(p) + 0.5) / vec2(u_size) * 2.0 * u_half - u_half;
+  v_pos = vec3(xz.x, h / 1000.0 * u_exaggeration, xz.y);
+  vec4 clip = u_vp * vec4(v_pos, 1.0);
   v_depth = clip.w;
   gl_Position = clip;
 }`;
 
+/** Vertices to draw for a heightmap's grid (two triangles per cell) */
+export const gridVertexCount = ({ width, height }) =>
+  (width - 1) * (height - 1) * 6;
+
 export const FRAGMENT = `#version 300 es
 precision highp float;
+precision highp int;
 in vec3 v_pos;
 in float v_depth;
 uniform highp sampler2D u_heights; // metres above the lowest point, R32F
@@ -214,58 +243,3 @@ void main() {
   // Premultiplied, as the canvas composites it over the sky
   o = vec4(col * alpha, alpha);
 }`;
-
-/**
- * Smooth the heightmap the way the shader's B-spline does at sample points,
- * so the mesh's vertices sit on the same smooth surface
- * @param {Float32Array} heights - Metres, row by row
- * @param {number} W
- * @param {number} H
- */
-export function smoothHeights(heights, W, H) {
-  const pass = (src, horizontal) => {
-    const out = new Float32Array(src.length);
-    for (let r = 0; r < H; r++) {
-      for (let c = 0; c < W; c++) {
-        const at = (dc, dr) =>
-          src[
-            Math.min(H - 1, Math.max(0, r + dr)) * W +
-              Math.min(W - 1, Math.max(0, c + dc))
-          ];
-        out[r * W + c] = horizontal
-          ? (at(-1, 0) + 4 * at(0, 0) + at(1, 0)) / 6
-          : (at(0, -1) + 4 * at(0, 0) + at(0, 1)) / 6;
-      }
-    }
-    return out;
-  };
-  return pass(pass(heights, true), false);
-}
-
-/** Terrain grid, one vertex per heightmap pixel, on the smoothed surface */
-export function buildMesh(heights, terrain, world) {
-  const { width: W, height: H, crop } = terrain;
-  const smooth = smoothHeights(heights, W, H);
-  const lngAt = (c) => crop.west + ((c + 0.5) / W) * (crop.east - crop.west);
-  const latAt = (r) => crop.north - ((r + 0.5) / H) * (crop.north - crop.south);
-
-  const positions = new Float32Array(W * H * 3);
-  for (let r = 0; r < H; r++) {
-    for (let c = 0; c < W; c++) {
-      positions.set(
-        world.toWorld(latAt(r), lngAt(c), smooth[r * W + c]),
-        (r * W + c) * 3,
-      );
-    }
-  }
-  const indices = new Uint32Array((W - 1) * (H - 1) * 6);
-  let k = 0;
-  for (let r = 0; r < H - 1; r++) {
-    for (let c = 0; c < W - 1; c++) {
-      const i = r * W + c;
-      indices.set([i, i + W, i + 1, i + 1, i + W, i + W + 1], k);
-      k += 6;
-    }
-  }
-  return { positions, indices };
-}
