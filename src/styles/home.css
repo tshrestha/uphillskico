@@ -1,23 +1,32 @@
 /* ==========================================================================
-   Home page: hero range, filters, lift tickets
+   Home page: hero map, filters, lift tickets
    ========================================================================== */
 
 /* ---------- Hero ---------- */
 .hero {
-  --ridge-h: clamp(220px, 44vh, 440px);
+  /* The map stage keeps a fixed shape (see src/map-camera.js MAP_VIEW), so
+     the prerendered pins, the poster and the 3D view line up. The title may
+     overlap the stage's top band, which is always sky. */
+  --stage-aspect: 2.2;
+  --title-band: 0.25;
+  --stage-max-h: calc(clamp(560px, 100svh, 980px) * 0.64);
   position: relative;
   isolation: isolate;
+  container-type: inline-size;
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: clamp(560px, 100svh, 980px);
   overflow: hidden;
   color: var(--on-sky);
+  /* The sky ends in the page colour, so the map's soft edges and the
+     hero's bottom blend into the page */
   background: linear-gradient(
     180deg,
     var(--sky-1) 0%,
-    var(--sky-2) 40%,
-    var(--sky-3) 74%,
-    var(--sky-4) 100%
+    var(--sky-2) 38%,
+    var(--sky-3) 68%,
+    var(--sky-4) 86%,
+    var(--bg) 100%
   );
   transition: background-color 0.6s;
 }
@@ -137,24 +146,6 @@
   opacity: 1;
 }
 
-.range-far {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: calc(var(--ridge-h) * 1.2);
-  pointer-events: none;
-}
-
-.far-1 {
-  fill: var(--far-1);
-}
-
-.far-2 {
-  fill: var(--far-2);
-}
-
 .snow,
 .headlamp {
   position: absolute;
@@ -187,8 +178,15 @@
   z-index: 2;
   align-self: end;
   padding: 6.5rem var(--gutter) 0;
-  margin-bottom: calc(var(--ridge-h) * -0.34);
+  margin-bottom: calc(var(--stage-h) * var(--title-band) * -1);
   will-change: transform;
+}
+
+/* Stage size, shared by the title (for its overlap) and the stage */
+.hero-copy,
+.map-stage {
+  --stage-w: min(100cqw, calc(var(--stage-max-h) * var(--stage-aspect)));
+  --stage-h: calc(var(--stage-w) / var(--stage-aspect));
 }
 
 .hero-title {
@@ -308,232 +306,293 @@
   }
 }
 
-/* ---------- The Range (data-driven ridge) ---------- */
-.ridge {
-  --sk-size: clamp(38px, 4.4vw, 66px);
+/* ---------- The map: a stage of fixed shape holding the pins ---------- */
+.map-stage {
   position: relative;
   z-index: 3;
-  height: var(--ridge-h);
+  justify-self: center;
+  width: var(--stage-w);
+  aspect-ratio: var(--stage-aspect);
+}
+
+/* Zoomed in, terrain fills the stage. Fade it out across the title band, so
+   the title stays clear, and at the stage's sides and bottom, so it blends
+   into the sky and the page. The overview's terrain already fades out well
+   inside these margins, so they only show when framed. The poster gets the
+   same mask so it matches the live view exactly. */
+.map-canvas,
+.map-poster img {
+  -webkit-mask-image:
+    linear-gradient(
+      transparent calc(var(--title-band) * 100% - 4%),
+      #000 calc(var(--title-band) * 100% + 6%),
+      #000 92%,
+      transparent
+    ),
+    linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      transparent calc(var(--title-band) * 100% - 4%),
+      #000 calc(var(--title-band) * 100% + 6%),
+      #000 92%,
+      transparent
+    ),
+    linear-gradient(to right, transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect;
+}
+
+/* The poster: the opening view, captured from the renderer. It's what
+   visitors see until the 3D view is ready, and without it. */
+.map-poster,
+.map-poster img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.map-stage.is-live .map-poster {
+  visibility: hidden;
+  transition: visibility 0s 0.3s;
+}
+
+/* The 3D terrain, drawn behind the pins; fades in once its first frame is
+   ready */
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.map-canvas.is-ready {
+  opacity: 1;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
   touch-action: pan-y;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 
-.ridge:focus-visible {
-  outline: none;
+.map:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  border-radius: 16px;
 }
 
-.ridge:focus-visible .ridge-svg {
-  filter: drop-shadow(0 -2px 0 var(--focus));
-}
-
-.ridge-svg,
-.trail-svg {
+/* Layers inside the map: city labels, then pins, then the flag card. The
+   pins get their own layer so no pin, whatever its depth, covers the flag. */
+.places,
+.pins {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
 }
 
-/* The trail redraws every frame while the skier climbs; keeping it on its
-   own layer means the mountains underneath never have to repaint */
-.trail-svg {
+.places {
+  z-index: 0;
+}
+
+.pins {
   z-index: 1;
-  pointer-events: none;
-  will-change: transform;
-  -webkit-mask-image: linear-gradient(#000 70%, transparent 97%);
-  mask-image: linear-gradient(#000 70%, transparent 97%);
 }
 
-.peak {
-  transition: opacity 0.45s ease;
-  animation: peak-rise 1.1s var(--ease-out) backwards;
-  animation-delay: calc(var(--d) * 520ms + 200ms);
+/* A city, labelled for orientation: a dot and its name */
+.place {
+  --x: var(--wx);
+  --y: var(--wy);
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  transform: translate(-4px, -50%);
+  color: var(--place-ink);
+  font-size: 0.68rem;
+  font-weight: 750;
+  font-stretch: 112%;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--place-halo),
+    0 0 7px var(--place-halo);
 }
 
-@keyframes peak-rise {
-  from {
-    transform: translateY(260px);
-  }
+.place::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--place-ink);
+  box-shadow: 0 0 0 2px var(--place-halo);
 }
 
-/* Low-poly mountains lit from the west: body, snowcap, streaks, three
-   shaded facets, a darker base for volume, and a rim of light on the ridge */
-.peak-body {
-  fill: color-mix(in oklab, var(--m-near) calc(var(--d) * 100%), var(--m-far));
-  stroke: var(--m-edge);
-  stroke-width: 1;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-  transition: fill 0.4s ease;
+/* Colorado Springs is the southernmost city, so leftmost on screen: label
+   it on the left, clear of Denver's label */
+.place[data-side="left"] {
+  flex-direction: row-reverse;
+  transform: translate(calc(-100% + 4px), -50%);
 }
 
-.peak-cap,
-.peak-streaks {
-  fill: var(--m-cap);
-  transition: fill 0.4s ease;
+.place.is-out {
+  visibility: hidden;
 }
 
-.peak-streaks {
-  opacity: 0.8;
-}
-
-/* Texture: exposed rock, spruce on the lower flanks, erosion streaks and grain */
-.peak-rocks {
-  fill: rgb(var(--m-rock) / var(--rock-a));
-}
-
-.peak-trees {
-  fill: rgb(var(--m-tree) / var(--tree-a));
-}
-
-.peak-texture {
-  fill: url(#peakTexture);
-  opacity: var(--tex);
-  pointer-events: none;
-}
-
-.f1 {
-  fill: rgb(var(--m-facet) / var(--f1));
-}
-
-.f2 {
-  fill: rgb(var(--m-facet) / var(--f2));
-}
-
-.f3 {
-  fill: rgb(var(--m-facet) / var(--f3));
-}
-
-.peak-volume {
-  fill: url(#peakVolume);
-}
-
-.volume-from {
-  stop-color: rgb(var(--m-facet));
-  stop-opacity: 0;
-}
-
-.volume-to {
-  stop-color: rgb(var(--m-facet));
-  stop-opacity: var(--vol);
-}
-
-.peak-rim {
-  fill: none;
-  stroke: var(--m-rim);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
+/* A pin: a pole standing on the resort, its height set by rank (--ph, % of
+   the stage height), with a head in the rank tier's colour. The link box is
+   wider than the pole so it's easy to hit without scripts. */
+.pin {
+  --x: var(--wx);
+  --y: var(--wy);
+  position: absolute;
+  z-index: var(--z);
+  left: calc(var(--x) * 1%);
+  top: calc((var(--y) - var(--ph)) * 1% - var(--lift, 0px));
+  width: 22px;
+  height: calc(var(--ph) * 1% + var(--lift, 0px));
+  margin-left: -11px;
+  background: radial-gradient(closest-side, var(--pin-base), transparent) bottom
+    center / 10px 4px no-repeat;
+  pointer-events: auto;
   transition:
-    stroke 0.3s ease,
-    stroke-width 0.3s ease;
+    top 0.35s var(--ease-spring),
+    height 0.35s var(--ease-spring),
+    opacity 0.45s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Hovered peak: alpenglow cap, glowing aura and a bright crest */
-.peak.is-active {
-  filter: url(#peakGlow);
+.pin::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 1px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: linear-gradient(
+    var(--pin-pole),
+    color-mix(in srgb, var(--pin-pole) 45%, transparent)
+  );
 }
 
-.glow-flood {
-  flood-color: var(--m-glow);
-  flood-opacity: 0.7;
+.pin::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--tier-bg);
+  box-shadow:
+    0 0 0 2px var(--pin-ring),
+    0 2px 6px rgb(0 0 0 / 0.28);
+  transition:
+    transform 0.3s var(--ease-spring),
+    box-shadow 0.3s ease;
 }
 
-.peak.is-active .peak-cap,
-.peak.is-active .peak-streaks {
-  fill: var(--m-glow);
+/* Unranked-tier heads need more contrast against the terrain than the
+   plain chip colour gives */
+.pin.t4 {
+  --tier-bg: var(--pin-plain);
 }
 
-.peak.is-active .peak-body {
-  fill: color-mix(in oklab, var(--m-glow) 26%, var(--m-far));
+/* Previewed or selected: the pin lifts and its head glows */
+.pin.is-active {
+  --lift: 12px;
+  z-index: 100;
 }
 
-.peak.is-active .peak-rim {
-  stroke: var(--m-glow-rim);
-  stroke-width: 2.6;
+.pin.is-active::after {
+  transform: scale(1.4);
+  box-shadow:
+    0 0 0 2px var(--pin-ring),
+    0 0 0 6px color-mix(in srgb, var(--tier-bg) 40%, transparent),
+    0 3px 10px rgb(0 0 0 / 0.35);
 }
 
-.peak.is-dim {
+.map:focus-visible .pin.is-active::after {
+  box-shadow:
+    0 0 0 2px var(--pin-ring),
+    0 0 0 5px var(--focus);
+}
+
+.pin.is-dim {
   opacity: 0.22;
 }
 
-.fade-from {
-  stop-color: var(--bg);
-  stop-opacity: 0;
-}
-
-.fade-to {
-  stop-color: var(--bg);
-  stop-opacity: 1;
-}
-
-.ridge-fade {
-  pointer-events: none;
-}
-
-/* ---------- Skin track ---------- */
-.trail,
-.skier {
-  transition: opacity 0.45s ease;
-}
-
-.ridge.track-dim .trail,
-.ridge.track-dim .skier {
-  opacity: 0.15;
-}
-
-.trail path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-
-/* A groove pressed into the snow: soft shadow with a bright centre */
-.trail-groove {
-  stroke: var(--trail-groove);
-  stroke-width: 5;
-}
-
-.trail-line {
-  stroke: var(--trail-line);
-  stroke-width: 1.5;
-}
-
-.trail-descent {
-  stroke: var(--trail-descent);
-  stroke-width: 1.6;
-  transition: opacity 1.4s ease;
-}
-
-.trail-descent.is-fading {
-  opacity: 0;
-}
-
-/* ---------- Skier (3D, drawn on a canvas that follows the trail) ---------- */
-.skier {
+/* Back to the whole map, shown while a resort is framed */
+.map-zoom {
   position: absolute;
-  z-index: 7;
-  top: 0;
-  left: 0;
-  width: calc(var(--sk-size) * 3);
-  height: calc(var(--sk-size) * 3);
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform;
-  transform: translate(calc(var(--sx, 0px) - 50%), calc(var(--sy, 0px) - 75%));
+  z-index: 120;
+  right: 12px;
+  bottom: 12px;
+  min-height: 2.3rem;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+/* Outside the framed view */
+.pin.is-out {
+  visibility: hidden;
+}
+
+/* While the camera glides, pins follow it frame by frame */
+.map.is-moving .pin {
   transition: opacity 0.45s ease;
 }
 
-.skier.is-on {
-  opacity: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .pin {
+    animation: pin-rise 0.8s var(--ease-out) backwards;
+    animation-delay: calc(var(--z) * 30ms + 250ms);
+  }
+
+  @keyframes pin-rise {
+    from {
+      top: calc(var(--y) * 1%);
+      height: 0;
+      opacity: 0;
+    }
+  }
 }
 
-/* Summit flag tooltip */
+/* Narrow stage: phones and portrait screens. Keep the query in step with
+   STAGE_NARROW_QUERY in src/map-camera.js. */
+@media (max-aspect-ratio: 1/1) {
+  .hero {
+    --stage-aspect: 1.3;
+    --title-band: 0.15;
+    --stage-max-h: 100svh;
+    /* Room under the map for the docked flag card */
+    padding-bottom: 4.5rem;
+  }
+
+  .pin,
+  .place {
+    --x: var(--nx);
+    --y: var(--ny);
+  }
+}
+
+/* Flag card: the previewed or selected resort, on a pole above its pin */
 .ridge-flag {
   position: absolute;
   z-index: 6;
@@ -555,15 +614,6 @@
   height: 30px;
   background: var(--on-sky);
   opacity: 0.9;
-}
-
-/* The #1 summit hosts the skier, so its flag flies clear of their head */
-.ridge-flag.is-tall:not(.is-docked)::before {
-  height: calc(var(--sk-size) * 1.55 + 8px);
-}
-
-.ridge-flag.is-tall:not(.is-docked) .flag-card {
-  bottom: calc(var(--sk-size) * 1.55 + 8px);
 }
 
 .ridge-flag::after {
@@ -1446,12 +1496,7 @@
 
 @media (max-width: 640px) {
   .hero {
-    --ridge-h: clamp(230px, 38vh, 320px);
     min-height: clamp(540px, 86svh, 760px);
-  }
-
-  .hero-copy {
-    margin-bottom: calc(var(--ridge-h) * -0.16);
   }
 
   .seg label {

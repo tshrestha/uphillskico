@@ -1,0 +1,170 @@
+{
+  "winter-park": {
+    "lat": 39.871,
+    "lng": -105.783,
+    "source": "osm",
+    "ref": "way/460246666",
+    "name": "Winter Park Resort"
+  },
+  "aspen-snowmass": {
+    "lat": 39.186,
+    "lng": -106.949,
+    "source": "osm",
+    "ref": "way/1144096092",
+    "name": "Aspen Snowmass"
+  },
+  "copper-mountain": {
+    "lat": 39.477,
+    "lng": -106.163,
+    "source": "osm",
+    "ref": "way/531005986",
+    "name": "Copper Mountain"
+  },
+  "arapahoe-basin": {
+    "lat": 39.628,
+    "lng": -105.874,
+    "source": "osm",
+    "ref": "way/461239598",
+    "name": "Arapahoe Basin"
+  },
+  "monarch-mountain": {
+    "lat": 38.514,
+    "lng": -106.343,
+    "source": "osm",
+    "ref": "way/308152532",
+    "name": "Monarch Mountain"
+  },
+  "telluride": {
+    "lat": 37.912,
+    "lng": -107.84,
+    "source": "osm",
+    "ref": "way/528965906",
+    "name": "Telluride Ski Area"
+  },
+  "ski-cooper": {
+    "lat": 39.355,
+    "lng": -106.289,
+    "source": "osm",
+    "ref": "way/531009606",
+    "name": "Ski Cooper"
+  },
+  "eldora-mountain-resort": {
+    "lat": 39.941,
+    "lng": -105.593,
+    "source": "osm",
+    "ref": "way/427517284",
+    "name": "Eldora"
+  },
+  "vail": {
+    "lat": 39.6,
+    "lng": -106.347,
+    "source": "osm",
+    "ref": "way/531009607",
+    "name": "Vail"
+  },
+  "breckenridge": {
+    "lat": 39.475,
+    "lng": -106.081,
+    "source": "osm",
+    "ref": "way/531005985",
+    "name": "Breckenridge Resort"
+  },
+  "steamboat": {
+    "lat": 40.456,
+    "lng": -106.77,
+    "source": "osm",
+    "ref": "way/530998526",
+    "name": "Steamboat Ski Resort"
+  },
+  "keystone": {
+    "lat": 39.572,
+    "lng": -105.933,
+    "source": "osm",
+    "ref": "way/531000583",
+    "name": "Keystone"
+  },
+  "beaver-creek": {
+    "lat": 39.599,
+    "lng": -106.537,
+    "source": "osm",
+    "ref": "way/531009608",
+    "name": "Beaver Creek Resort"
+  },
+  "crested-butte": {
+    "lat": 38.897,
+    "lng": -106.943,
+    "source": "osm",
+    "ref": "way/530521512",
+    "name": "Crested Butte Mountain Resort"
+  },
+  "loveland": {
+    "lat": 39.678,
+    "lng": -105.911,
+    "source": "osm",
+    "ref": "way/184326673",
+    "name": "Loveland Basin Ski Area"
+  },
+  "granby-ranch": {
+    "lat": 40.03,
+    "lng": -105.903,
+    "source": "osm",
+    "ref": "way/1266097397",
+    "name": "Granby Ranch"
+  },
+  "echo-mountain": {
+    "lat": 39.686,
+    "lng": -105.52,
+    "source": "osm",
+    "ref": "way/530998534",
+    "name": "Echo Mountain"
+  },
+  "wolf-creek": {
+    "lat": 37.464,
+    "lng": -106.784,
+    "source": "osm",
+    "ref": "way/530503256",
+    "name": "Wolf Creek Ski Area"
+  },
+  "howelsen-hill": {
+    "lat": 40.48,
+    "lng": -106.84,
+    "source": "gnis",
+    "ref": "172745",
+    "name": "Howelsen Hill"
+  },
+  "powderhorn": {
+    "lat": 39.06,
+    "lng": -108.154,
+    "source": "osm",
+    "ref": "way/460247056",
+    "name": "Powderhorn Ski Area"
+  },
+  "sunlight-mountain-resort": {
+    "lat": 39.391,
+    "lng": -107.34,
+    "source": "osm",
+    "ref": "way/530530657",
+    "name": "Sunlight Mountain Resort"
+  },
+  "kendall-mountain": {
+    "lat": 37.812,
+    "lng": -107.656,
+    "source": "osm",
+    "ref": "way/528962955",
+    "name": "Kendall Mountain Recreation Area"
+  },
+  "silverton-mountain": {
+    "lat": 37.875,
+    "lng": -107.658,
+    "source": "osm",
+    "ref": "way/528964433",
+    "name": "Silverton Mountain"
+  },
+  "purgatory": {
+    "lat": 37.625,
+    "lng": -107.837,
+    "source": "osm",
+    "ref": "way/529997955",
+    "name": "Purgatory Resort"
+  }
+}

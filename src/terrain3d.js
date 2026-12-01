@@ -1,0 +1,440 @@
+// The hero map's 3D terrain: plain WebGL2, loaded on demand once the page
+// has loaded. Draws Colorado's mountains from the committed heightmap as a
+// cut relief model with contour lines, glides the camera between the whole
+// map and selected resorts, and tells the map controller where each pin
+// stands. Draws only when something changes, never in an idle loop.
+
+import {
+  MAP_VIEW,
+  STAGE_NARROW_QUERY,
+  createWorld,
+  overviewCamera,
+  framedCamera,
+  viewProjection,
+  project,
+  lerpCamera,
+  easeInOut,
+  zoomOf,
+} from "./map-camera.js";
+import {
+  CONTOUR_METRES,
+  LIGHT,
+  EDGE,
+  VERTEX,
+  FRAGMENT,
+  hazeRange,
+  detailFor,
+  buildMesh,
+} from "./map-style.js";
+import terrain from "./assets/terrain/terrain.json";
+import heightmapUrl from "./assets/terrain/heightmap.webp?url";
+
+const reduceMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)",
+).matches;
+
+const GLIDE_MS = 900;
+const MAX_PIXELS = 3_600_000; // cap on canvas pixels (width × height × dpr²)
+const GLOW_RADIUS = 170; // CSS px around the pointer where contours glow
+
+/** True when this browser can draw the 3D view */
+export function supportsWebGL2() {
+  try {
+    return !!document.createElement("canvas").getContext("webgl2");
+  } catch {
+    return false;
+  }
+}
+
+// Decode the heightmap: whole metres, high byte red and low byte green
+async function loadHeights(url, width, height) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Heightmap ${res.status}`);
+  const bitmap = await createImageBitmap(await res.blob(), {
+    colorSpaceConversion: "none",
+    premultiplyAlpha: "none",
+  });
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0);
+  const px = ctx.getImageData(0, 0, width, height).data;
+  const heights = new Float32Array(width * height);
+  for (let i = 0; i < heights.length; i++) {
+    heights[i] = px[i * 4] * 256 + px[i * 4 + 1];
+  }
+  return heights;
+}
+
+function compile(gl) {
+  const shader = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  };
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX));
+  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(program));
+  }
+  const uniforms = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < count; i++) {
+    const { name } = gl.getActiveUniform(program, i);
+    uniforms[name] = gl.getUniformLocation(program, name);
+  }
+  return { program, uniforms };
+}
+
+// Any CSS colour to [r, g, b, a] in 0–1, via a canvas
+const probe = document.createElement("canvas").getContext("2d");
+function parseColor(value, fallback) {
+  probe.fillStyle = fallback;
+  probe.fillStyle = value.trim() || fallback;
+  const c = probe.fillStyle;
+  if (c.startsWith("#")) {
+    const n = parseInt(c.slice(1), 16);
+    return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, 1];
+  }
+  const [r, g, b, a = 1] = c.match(/[\d.]+/g).map(Number);
+  return [r / 255, g / 255, b / 255, a];
+}
+
+/**
+ * Create the 3D terrain view in the hero's map stage
+ * @param {object} options
+ * @param {ReturnType<import("./hero.js").initHero>} options.controller
+ * @param {() => void} options.onLost - Called if the WebGL context is lost
+ * @returns {Promise<{frame: Function, destroy: Function, canvas: HTMLCanvasElement}|null>}
+ */
+export async function createTerrainView({ controller, onLost }) {
+  const { stage, map, pins } = controller;
+  // City labels, positioned like pins but not interactive
+  const places = [...map.querySelectorAll(".place")].map((el) => ({
+    el,
+    lat: Number(el.dataset.lat),
+    lng: Number(el.dataset.lng),
+    elevation: Number(el.dataset.elev),
+  }));
+  const canvas = document.createElement("canvas");
+  canvas.className = "map-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  const gl = canvas.getContext("webgl2", {
+    antialias: true,
+    alpha: true,
+    premultipliedAlpha: true,
+  });
+  if (!gl) return null;
+
+  const world = createWorld(terrain);
+  const narrow = window.matchMedia(STAGE_NARROW_QUERY);
+  const heights = await loadHeights(
+    heightmapUrl,
+    terrain.width,
+    terrain.height,
+  );
+  // Always the full mesh, so the live view matches the posters captured
+  // from it (256 × 289 samples is light work even for phones)
+  const mesh = buildMesh(heights, terrain, world, 1);
+  const { program, uniforms: u } = compile(gl);
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const attribute = (location, data, size) => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(location);
+    gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
+  };
+  attribute(0, mesh.positions, 3);
+  attribute(1, mesh.normals, 3);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  gl.enable(gl.DEPTH_TEST);
+
+  /* ---- Colours, from CSS so both themes follow the site's tokens ---- */
+  let colors = {};
+  function readColors() {
+    const css = getComputedStyle(document.documentElement);
+    const get = (name, fallback) =>
+      parseColor(css.getPropertyValue(name), fallback);
+    colors = {
+      low: get("--map-low", "#b8c8f5"),
+      high: get("--map-high", "#ffffff"),
+      shade: get("--map-shade", "#3049c4"),
+      haze: get("--map-haze", "#c0d3ff"),
+      contour: get("--map-contour", "rgba(16, 40, 170, 0.28)"),
+      index: get("--map-index", "rgba(16, 40, 170, 0.55)"),
+      glow: get("--map-glow", "#ffc22e"),
+    };
+  }
+  readColors();
+
+  /* ---- Camera ---- */
+  const shapeName = () => (narrow.matches ? "narrow" : "wide");
+  let overview = overviewCamera(world, shapeName());
+  let cam = overview;
+  let framed = null;
+  let glide = null;
+  let glow = null; // pointer position in CSS px, when the headlamp is on
+
+  const pointOf = (pin) => world.toWorld(pin.lat, pin.lng, pin.elevation);
+  const destination = () =>
+    framed ? framedCamera(world, shapeName(), pointOf(framed)) : overview;
+
+  /* ---- Sizing ---- */
+  let size = { w: 0, h: 0, dpr: 1 };
+  function resize() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w * h * dpr * dpr > MAX_PIXELS) dpr = Math.sqrt(MAX_PIXELS / (w * h));
+    size = { w, h, dpr };
+    canvas.width = Math.max(1, Math.round(w * dpr));
+    canvas.height = Math.max(1, Math.round(h * dpr));
+  }
+
+  /* ---- Drawing, on demand ---- */
+  let pending = null;
+  let inView = true;
+  let dirty = false;
+  const requestRender = () => {
+    if (!inView || document.hidden) {
+      dirty = true;
+      return;
+    }
+    if (!pending) pending = requestAnimationFrame(render);
+  };
+
+  function render(now = performance.now()) {
+    pending = null;
+    dirty = false;
+    let moving = false;
+
+    if (glide) {
+      const t = Math.min(1, (now - glide.start) / GLIDE_MS);
+      cam = lerpCamera(glide.from, glide.to, easeInOut(t));
+      if (t >= 1) {
+        cam = glide.to;
+        glide = null;
+      } else moving = true;
+    }
+    map.classList.toggle("is-moving", !!glide);
+
+    const vp = viewProjection(cam);
+    const zoom = zoomOf(cam, overview);
+    draw(vp, cam, zoom, size.dpr, glow && { ...glow, height: size.h });
+    placePins(vp, zoom);
+    placePlaces(vp);
+    if (moving) requestRender();
+  }
+
+  // One frame of terrain into the canvas at its current size
+  function draw(vp, camera, zoom, lineScale, glowAt) {
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(u.u_vp, false, vp);
+    gl.uniform3fv(u.u_low, colors.low.slice(0, 3));
+    gl.uniform3fv(u.u_high, colors.high.slice(0, 3));
+    gl.uniform3fv(u.u_shade, colors.shade.slice(0, 3));
+    gl.uniform3fv(u.u_hazeColor, colors.haze.slice(0, 3));
+    gl.uniform2fv(u.u_hazeRange, hazeRange(camera.distance));
+    gl.uniform4fv(u.u_contour, colors.contour);
+    gl.uniform4fv(u.u_index, colors.index);
+    gl.uniform3fv(u.u_glowColor, colors.glow.slice(0, 3));
+    gl.uniform3f(
+      u.u_glow,
+      glowAt ? glowAt.x * lineScale : 0,
+      glowAt ? (glowAt.height - glowAt.y) * lineScale : 0,
+      glowAt ? GLOW_RADIUS * lineScale : 0,
+    );
+    gl.uniform1f(u.u_lineScale, lineScale);
+    gl.uniform2f(u.u_half, world.halfX, world.halfZ);
+    gl.uniform3f(u.u_edge, EDGE.fade, EDGE.corner, EDGE.wobble);
+    gl.uniform3fv(u.u_light, LIGHT);
+    gl.uniform1f(u.u_toMetres, 1000 / MAP_VIEW.exaggeration);
+    gl.uniform1f(u.u_min, terrain.minElevation);
+    gl.uniform1f(u.u_range, terrain.maxElevation - terrain.minElevation);
+    gl.uniform1f(u.u_interval, CONTOUR_METRES);
+    gl.uniform1f(u.u_detail, detailFor(zoom));
+    gl.bindVertexArray(vao);
+    gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_INT, 0);
+    gl.bindVertexArray(null);
+  }
+
+  // Move the city labels to where their towns are drawn
+  function placePlaces(vp) {
+    const band = MAP_VIEW.shapes[shapeName()].titleBand;
+    for (const place of places) {
+      const p = project(
+        vp,
+        world.toWorld(place.lat, place.lng, place.elevation),
+      );
+      place.el.style.setProperty("--x", (p.x * 100).toFixed(3));
+      place.el.style.setProperty("--y", (p.y * 100).toFixed(3));
+      place.el.classList.toggle(
+        "is-out",
+        p.depth <= 0 || p.x < 0.03 || p.x > 0.97 || p.y < band || p.y > 0.95,
+      );
+    }
+  }
+
+  // Tell the controller where each pin stands, nearer pins on top
+  function placePins(vp, zoom) {
+    const scale = Math.min(1.6, Math.max(1, 1 + 0.25 * Math.log2(zoom)));
+    // Pins whose head would reach into the title band are out of view too
+    const band = MAP_VIEW.shapes[shapeName()].titleBand;
+    const placed = pins.map((pin) => {
+      const p = project(vp, pointOf(pin));
+      const pole = pin.pole * scale;
+      return {
+        slug: pin.slug,
+        x: p.x,
+        y: p.y,
+        depth: p.depth,
+        pole,
+        out:
+          p.depth <= 0 ||
+          p.x < 0.03 ||
+          p.x > 0.97 ||
+          p.y > 1.04 ||
+          p.y - pole < band,
+      };
+    });
+    const order = [...placed].sort((a, b) => b.depth - a.depth);
+    order.forEach((p, i) => (p.z = i + 1));
+    controller.place(new Map(placed.map((p) => [p.slug, p])));
+  }
+
+  /* ---- Events ---- */
+  const isNight = () =>
+    document.documentElement.getAttribute("data-theme") === "dark";
+  const observer = new ResizeObserver(() => {
+    resize();
+    requestRender();
+  });
+  const onShape = () => {
+    overview = overviewCamera(world, shapeName());
+    glide = null;
+    cam = destination();
+    requestRender();
+  };
+  const onTheme = () => {
+    readColors();
+    // The headlamp glow belongs to the night theme only
+    if (!isNight()) glow = null;
+    requestRender();
+  };
+  const onVisibility = () => {
+    if (!document.hidden && dirty) requestRender();
+  };
+  const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const visibility = new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    if (inView && dirty) requestRender();
+  });
+
+  const onPointerMove = (e) => {
+    const rect = stage.getBoundingClientRect();
+    // Only the headlamp follows the pointer; hovering never moves the camera
+    glow = isNight()
+      ? { x: e.clientX - rect.left, y: e.clientY - rect.top }
+      : null;
+    requestRender();
+  };
+  const onPointerLeave = () => {
+    glow = null;
+    requestRender();
+  };
+  const hero = stage.closest(".hero") || stage;
+
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    destroy();
+    onLost?.();
+  });
+
+  function destroy() {
+    observer.disconnect();
+    visibility.disconnect();
+    narrow.removeEventListener("change", onShape);
+    scheme.removeEventListener("change", onTheme);
+    document.removeEventListener("themechange", onTheme);
+    document.removeEventListener("visibilitychange", onVisibility);
+    hero.removeEventListener("pointermove", onPointerMove);
+    hero.removeEventListener("pointerleave", onPointerLeave);
+    if (pending) cancelAnimationFrame(pending);
+    map.classList.remove("is-moving");
+    for (const place of places) {
+      place.el.style.removeProperty("--x");
+      place.el.style.removeProperty("--y");
+      place.el.classList.remove("is-out");
+    }
+    canvas.remove();
+  }
+
+  // Draw the first frame before showing the canvas, so it fades in complete
+  resize();
+  stage.insertBefore(canvas, map);
+  render();
+  requestAnimationFrame(() => canvas.classList.add("is-ready"));
+  observer.observe(stage);
+  visibility.observe(stage);
+  narrow.addEventListener("change", onShape);
+  scheme.addEventListener("change", onTheme);
+  document.addEventListener("themechange", onTheme);
+  document.addEventListener("visibilitychange", onVisibility);
+  hero.addEventListener("pointermove", onPointerMove);
+  hero.addEventListener("pointerleave", onPointerLeave);
+
+  return {
+    canvas,
+    destroy,
+    /**
+     * Render a stage shape's opening view at an exact width, for the
+     * committed posters (scripts/capture-poster.js), as a PNG data URL with
+     * a transparent sky
+     * @param {"wide"|"narrow"} shape
+     * @param {number} width - Pixels
+     * @param {number} lineScale - Pixels per CSS pixel at the width the
+     *   poster is meant to be shown, so its lines match the live view
+     */
+    capture(shape, width, lineScale) {
+      const height = Math.round(width / MAP_VIEW.shapes[shape].aspect);
+      const camera = overviewCamera(world, shape);
+      canvas.width = width;
+      canvas.height = height;
+      draw(viewProjection(camera), camera, 1, lineScale, null);
+      const url = canvas.toDataURL("image/png");
+      resize();
+      render();
+      return url;
+    },
+    /**
+     * Glide to frame a resort, or back to the whole map for null
+     * @param {object|null} pin
+     * @param {{instant?: boolean}} [options]
+     */
+    frame(pin, { instant = false } = {}) {
+      framed = pin;
+      const to = destination();
+      if (instant || reduceMotion) {
+        glide = null;
+        cam = to;
+      } else {
+        glide = { from: cam, to, start: performance.now() };
+      }
+      requestRender();
+    },
+  };
+}

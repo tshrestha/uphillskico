@@ -1,14 +1,10 @@
-// Hero interactions for Uphill Ski Colorado:
-// the data-driven mountain range, the climbing skier, snowfall and parallax.
+// Hero interactions for Uphill Ski Colorado: the topographic map of resorts
+// (pins, flag card, pointer, touch and keyboard selection), snowfall and
+// parallax. The 3D terrain view loads later, attaches with attachView() and
+// then drives the camera and the pins' positions.
 
-import { createSkier3D } from "./skier3d.js";
-import {
-  RIDGE_WIDTH,
-  RIDGE_HEIGHT,
-  getPassLabel,
-  getRankTier,
-  icon,
-} from "./shared.js";
+import { getPassLabel, getRankTier, icon } from "./shared.js";
+import { STAGE_NARROW_QUERY } from "./map-camera.js";
 
 const reduceMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)",
@@ -18,188 +14,236 @@ const finePointer = window.matchMedia("(pointer: fine)").matches;
 const isDark = () =>
   document.documentElement.getAttribute("data-theme") === "dark";
 
-// Mountain springs (lift is measured in range units, positive = up)
-const STIFFNESS = 210;
-const DAMPING = 15;
-const LIFT_ACTIVE = 18;
-const LIFT_RIPPLE = 8;
-const RIPPLE_SPREAD = 75;
-const LIFT_SINK = -16;
+// A click or tap this close to a pin's pole (px) hits it; farther is terrain
+const HIT_RADIUS = 36;
+// How far a previewed pin's pole grows (matches .pin.is-active in home.css)
+const LIFT = 12;
+// Sideways travel (px) before a touch drag starts previewing resorts
+const SCRUB_START = 8;
+// The flag's pole length, and the gap above a card docked under the map
+// (both match .ridge-flag in home.css)
+const FLAG_POLE = 30;
+const DOCK_GAP = 10;
 
 /**
  * Wire up the hero section
  * @param {object} options
- * @param {(slug: string) => void} options.onJump - Called when a peak is chosen
- * @returns {{ setVisible: (slugs: Set<string>|null) => void }}
+ * @param {(slug: string) => void} options.onJump - Called to jump to a ticket
+ * @returns {ReturnType<typeof createMap> | { setVisible: () => void }}
  */
 export function initHero({ onJump }) {
   const hero = document.querySelector(".hero");
-  const ridge = document.getElementById("ridge");
-  const svg = ridge?.querySelector(".ridge-svg");
-  if (!hero || !ridge || !svg) return { setVisible() {} };
+  const stage = document.getElementById("mapStage");
+  const map = document.getElementById("map");
+  if (!hero || !stage || !map) return { setVisible() {} };
 
   const snow = initSnow(hero);
-
-  // Spindrift blows off a summit when it's selected
-  const puffAt = (range, peak) => {
-    const [x, y] = range.toPx(...range.lifted(peak, [peak.x, peak.y], true));
-    snow.burst(ridge.offsetLeft + x, ridge.offsetTop + y);
-  };
-
-  const range = createRange(ridge, svg, {
+  const controller = createMap(stage, map, {
     onJump,
-    onActivate: (peak) => puffAt(range, peak),
-  });
-  initSkier(ridge, range, {
-    onSummit: (peak) => puffAt(range, peak),
-    onSpray: (x, y) => snow.burst(ridge.offsetLeft + x, ridge.offsetTop + y, 9),
+    // Spindrift blows off a pin's head when its resort is chosen
+    onActivate: (x, y) => snow.burst(stage.offsetLeft + x, stage.offsetTop + y),
   });
   initAtmosphere(hero);
-  return range;
+  initPoster(stage);
+  loadTerrain(hero, controller);
+  return controller;
 }
 
 /* --------------------------------------------------------------------------
-   Range: hover / drag / arrow keys to explore, click or Enter to jump.
-   Each mountain sits on a spring: the hovered one rises, its neighbours
-   ripple with the cursor, and filtered-out peaks settle into the haze.
+   Poster: the prerendered map picks its theme by the system setting. When
+   the visitor has chosen the other theme here, point the sources at it.
    -------------------------------------------------------------------------- */
-function createRange(ridge, svg, { onJump, onActivate }) {
+function initPoster(stage) {
+  const sources = [...stage.querySelectorAll(".map-poster source")];
+  if (!sources.length) return;
+  const original = new Map(sources.map((s) => [s, s.media]));
+  const sync = () => {
+    const theme = document.documentElement.getAttribute("data-theme");
+    for (const source of sources) {
+      if (!theme) source.media = original.get(source);
+      else if (source.dataset.theme === theme) {
+        source.media = source.dataset.shape;
+      } else source.media = "not all";
+    }
+  };
+  sync();
+  document.addEventListener("themechange", sync);
+}
+
+/* --------------------------------------------------------------------------
+   3D terrain: loaded only after the page has loaded, when the browser is
+   idle and the hero is on screen, and only where WebGL2 works. Until then
+   (and without it) the poster and pins are the whole map.
+   -------------------------------------------------------------------------- */
+function loadTerrain(hero, controller) {
+  // scripts/capture-poster.js opens /?poster to render the committed posters
+  const capturing = new URLSearchParams(window.location.search).has("poster");
+  let started = false;
+  let visible = false;
+  let idle = false;
+
+  // A link to something further down (/#resorts, /#resort-vail) scrolls
+  // there after the page loads; wait for that before judging whether the
+  // hero is on screen, so deep links never load the 3D view behind them
+  const hash = decodeURIComponent(window.location.hash.slice(1));
+  const target = hash && document.getElementById(hash);
+  let settled = !target || hero.contains(target);
+
+  const start = async () => {
+    started = true;
+    observer.disconnect();
+    if (!document.createElement("canvas").getContext("webgl2")) return;
+    try {
+      const { createTerrainView } = await import("./terrain3d.js");
+      const view = await createTerrainView({
+        controller,
+        onLost: () => controller.detachView(),
+      });
+      if (view) {
+        controller.attachView(view);
+        if (capturing) window.__mapCapture = view.capture;
+      }
+    } catch (error) {
+      // The poster and pins keep working without the 3D view
+      console.error("Hero map 3D view failed to load", error);
+    }
+  };
+
+  // Start once the browser is idle, if the hero is still on screen then
+  const maybeStart = () => {
+    if (started || idle || !visible || !settled) return;
+    idle = true;
+    const run = () => {
+      idle = false;
+      if (visible && !started) start();
+    };
+    if ("requestIdleCallback" in window) {
+      requestIdleCallback(run, { timeout: 2000 });
+    } else setTimeout(run, 200);
+  };
+
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    maybeStart();
+  });
+
+  const begin = () => {
+    if (capturing) {
+      start();
+      return;
+    }
+    observer.observe(hero);
+    if (!settled) {
+      const settle = () => {
+        if (settled) return;
+        settled = true;
+        maybeStart();
+      };
+      window.addEventListener("scrollend", settle, { once: true });
+      setTimeout(settle, 1500);
+    }
+  };
+  if (document.readyState === "complete") begin();
+  else window.addEventListener("load", begin, { once: true });
+}
+
+/* --------------------------------------------------------------------------
+   Map: one pin per resort. Hover or drag to preview, click, tap or arrow
+   keys to select (the 3D view frames the selection), and the flag card or
+   a second click to jump to the resort's ticket.
+   -------------------------------------------------------------------------- */
+function createMap(stage, map, { onJump, onActivate }) {
   const flag = document.getElementById("ridgeFlag");
   const card = document.getElementById("ridgeFlagLink");
   const rankEl = document.getElementById("ridgeFlagRank");
   const nameEl = document.getElementById("ridgeFlagName");
   const metaEl = document.getElementById("ridgeFlagMeta");
-  const trail = ridge.querySelector(".trail");
+  const narrow = window.matchMedia(STAGE_NARROW_QUERY);
 
-  // West-to-east order, matching how the range is drawn
-  const peaks = [...svg.querySelectorAll(".peak")]
-    .map((el) => ({
-      el,
-      inner: el.querySelector(".peak-inner"),
-      slug: el.dataset.slug,
-      name: el.dataset.name,
-      rank: Number(el.dataset.rank),
-      pass: el.dataset.pass,
-      access: el.dataset.access,
-      x: Number(el.dataset.x),
-      y: Number(el.dataset.y),
-      h: RIDGE_HEIGHT - Number(el.dataset.y),
-      lift: 0,
-      velocity: 0,
-      target: 0,
-      followers: [],
-      lastPuff: 0,
-    }))
-    .sort((a, b) => a.x - b.x);
+  // South to north, as prerendered
+  const pins = [...map.querySelectorAll(".pin")].map((el) => ({
+    el,
+    slug: el.dataset.slug,
+    name: el.dataset.name,
+    rank: Number(el.dataset.rank),
+    pass: el.dataset.pass,
+    access: el.dataset.access,
+    lat: Number(el.dataset.lat),
+    lng: Number(el.dataset.lng),
+    elevation: Number(el.dataset.elev),
+    pole: Number(el.style.getPropertyValue("--ph")) / 100,
+    // Position from the 3D view, in stage fractions; null until it attaches
+    live: null,
+  }));
 
-  const bySlug = new Map(peaks.map((p) => [p.slug, p]));
-  const byElement = new Map(peaks.map((p) => [p.el, p]));
-  const trailPeak = trail && bySlug.get(trail.dataset.slug);
-  trailPeak?.followers.push(trail);
+  // Scripts make the map one slider control; the links remain for no-JS
+  map.setAttribute("role", "slider");
+  map.setAttribute("tabindex", "0");
+  map.setAttribute("aria-label", "Explore resorts on the map");
+  map.setAttribute("aria-describedby", "ridge-hint");
+  map.setAttribute("aria-valuemin", "1");
+  map.setAttribute("aria-valuemax", String(pins.length));
+  map.setAttribute("aria-orientation", "horizontal");
+  pins.forEach((p) => p.el.setAttribute("tabindex", "-1"));
 
-  ridge.setAttribute("aria-valuemax", String(peaks.length));
-
-  const docked = window.matchMedia(
-    "(max-width: 640px), (max-aspect-ratio: 3/4)",
-  );
-  let size = { w: ridge.clientWidth, h: ridge.clientHeight };
-  let active = null;
+  let size = { w: stage.clientWidth, h: stage.clientHeight };
+  let active = null; // the resort on the flag card
+  let selected = null; // the resort the camera frames
   let visible = null;
-  let pointerX = null;
-  let wasActiveOnPress = false;
-  let lastPointerType = "mouse";
+  let view = null;
+  let press = null;
+  let lastPress = null;
+  let scrubbing = false;
+  const listeners = new Set();
 
   const isVisible = (p) => !visible || visible.has(p.slug);
-  const toPx = (x, y) => [
-    (x / RIDGE_WIDTH) * size.w,
-    (y / RIDGE_HEIGHT) * size.h,
-  ];
 
-  // A mountain grows from its base; scale a point on it by the current
-  // (or target) lift so attached things like the flag and skier follow
-  const scaleFor = (p, useTarget) => {
-    const k = (useTarget ? p.target : p.lift) / p.h;
-    return { sx: 1 + k * 0.3, sy: 1 + k };
+  // "Zoom out": only with the 3D view, and only while a resort is framed
+  let zoomButton = null;
+  const syncZoomButton = () => {
+    if (zoomButton) zoomButton.hidden = !(view && selected);
   };
-  const lifted = (p, [x, y], useTarget = false) => {
-    const { sx, sy } = scaleFor(p, useTarget);
-    return [p.x + (x - p.x) * sx, RIDGE_HEIGHT - (RIDGE_HEIGHT - y) * sy];
+  const notify = () => {
+    syncZoomButton();
+    listeners.forEach((fn) => fn({ active, selected }));
   };
 
-  /* ---- Springs ---- */
-  let frame = null;
-  let last = 0;
-
-  function applyTransform(p) {
-    const { sx, sy } = scaleFor(p);
-    const value = `translate(${p.x} ${RIDGE_HEIGHT}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-p.x} ${-RIDGE_HEIGHT})`;
-    p.inner.setAttribute("transform", value);
-    p.followers.forEach((el) => el.setAttribute("transform", value));
+  // Where a pin stands now, in stage pixels: its base and pole height
+  function geometry(p) {
+    if (p.live) {
+      return {
+        x: p.live.x * size.w,
+        y: p.live.y * size.h,
+        pole: p.live.pole * size.h,
+      };
+    }
+    const [kx, ky] = narrow.matches ? ["--nx", "--ny"] : ["--wx", "--wy"];
+    const css = (name) => Number(p.el.style.getPropertyValue(name)) / 100;
+    return { x: css(kx) * size.w, y: css(ky) * size.h, pole: p.pole * size.h };
   }
 
-  function step(now) {
-    const dt = Math.min(0.032, (now - last) / 1000);
-    last = now;
-    let moving = false;
-    for (const p of peaks) {
-      if (p.lift === p.target && p.velocity === 0) continue;
-      const accel = STIFFNESS * (p.target - p.lift) - DAMPING * p.velocity;
-      p.velocity += accel * dt;
-      p.lift += p.velocity * dt;
-      if (Math.abs(p.target - p.lift) < 0.02 && Math.abs(p.velocity) < 0.02) {
-        p.lift = p.target;
-        p.velocity = 0;
-      } else {
-        moving = true;
-      }
-      applyTransform(p);
-    }
-    frame = moving ? requestAnimationFrame(step) : null;
-  }
-
-  function updateTargets() {
-    for (const p of peaks) {
-      let target = 0;
-      if (!isVisible(p)) {
-        target = LIFT_SINK;
-      } else {
-        if (pointerX !== null && !reduceMotion) {
-          target +=
-            LIFT_RIPPLE * Math.exp(-(((p.x - pointerX) / RIPPLE_SPREAD) ** 2));
-        }
-        if (p === active) target += LIFT_ACTIVE;
-      }
-      p.target = target;
-    }
-
-    if (reduceMotion) {
-      peaks.forEach((p) => {
-        p.lift = p.target;
-        applyTransform(p);
-      });
-    } else if (!frame) {
-      last = performance.now();
-      frame = requestAnimationFrame(step);
-    }
-    placeFlag();
-  }
-
-  /* ---- Summit flag ---- */
+  /* ---- Flag card ---- */
   function placeFlag() {
     if (!active) return;
-    const [px, py] = toPx(...lifted(active, [active.x, active.y], true));
+    const g = geometry(active);
+    const px = g.x;
+    const py = g.y - g.pole - LIFT;
     flag.style.setProperty("--fx", `${px}px`);
     flag.style.setProperty("--fy", `${py}px`);
 
-    flag.classList.toggle("is-docked", docked.matches);
-    if (docked.matches) {
-      // Phones: park the card at the foot of the range so it never covers the title
+    flag.classList.toggle("is-docked", narrow.matches);
+    if (narrow.matches) {
+      // Phones: park the card just below the map, in space the hero keeps
+      // for it, so it covers neither the title nor any pins
       card.style.setProperty("--shift", `${size.w / 2 - px}px`);
-      card.style.setProperty("--lift", `${size.h - py + 18}px`);
+      card.style.setProperty(
+        "--lift",
+        `${size.h - py + FLAG_POLE + DOCK_GAP + card.offsetHeight}px`,
+      );
       return;
     }
 
-    // Keep the card inside the hero while the pole stays on the summit
+    // Keep the card inside the stage while the pole stays on the pin
     const half = card.offsetWidth / 2;
     const margin = 12;
     let shift = 0;
@@ -223,6 +267,7 @@ function createRange(ridge, svg, { onJump, onActivate }) {
     return `${p.name}, rank ${p.rank}, ${getPassLabel(p.pass, true)}, ${access}`;
   }
 
+  const lastPuff = new Map();
   function setActive(p, { pop = true } = {}) {
     if (!p || p === active) return;
     active?.el.classList.remove("is-active");
@@ -236,10 +281,8 @@ function createRange(ridge, svg, { onJump, onActivate }) {
     metaEl.innerHTML = `${getPassLabel(p.pass)} · ${icon(access.icon)}${access.text}`;
     card.href = `#resort-${p.slug}`;
 
-    // The #1 summit hosts the skier, so its flag flies a little higher
-    flag.classList.toggle("is-tall", p === trailPeak);
     flag.hidden = false;
-    updateTargets();
+    placeFlag();
     if (pop && !reduceMotion) {
       card.classList.remove("pop");
       void card.offsetWidth;
@@ -247,92 +290,122 @@ function createRange(ridge, svg, { onJump, onActivate }) {
     }
 
     const now = performance.now();
-    if (!reduceMotion && now - p.lastPuff > 700) {
-      p.lastPuff = now;
-      onActivate(p);
+    if (!reduceMotion && now - (lastPuff.get(p) ?? 0) > 700) {
+      lastPuff.set(p, now);
+      const g = geometry(p);
+      onActivate(g.x, g.y - g.pole - LIFT);
     }
 
-    ridge.setAttribute("aria-valuenow", String(peaks.indexOf(p) + 1));
-    ridge.setAttribute("aria-valuetext", describe(p));
+    map.setAttribute("aria-valuenow", String(pins.indexOf(p) + 1));
+    map.setAttribute("aria-valuetext", describe(p));
+    notify();
   }
 
-  // The mountain drawn frontmost under the pointer, else the closest summit
-  function pick(clientX, clientY) {
-    const hit = byElement.get(
-      document.elementFromPoint(clientX, clientY)?.closest?.(".peak"),
-    );
-    if (hit && isVisible(hit)) return hit;
-
-    const rect = ridge.getBoundingClientRect();
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
-    let best = null;
-    let bestDistance = Infinity;
-    for (const p of peaks) {
-      if (!isVisible(p)) continue;
-      const [px, py] = toPx(p.x, p.y);
-      const d = Math.hypot(px - x, (py - y) * 0.35);
-      if (d < bestDistance) {
-        bestDistance = d;
-        best = p;
-      }
-    }
-    return best;
+  function clearActive() {
+    active?.el.classList.remove("is-active");
+    active = null;
+    flag.hidden = true;
+    map.removeAttribute("aria-valuenow");
+    map.removeAttribute("aria-valuetext");
+    notify();
   }
 
-  function trackPointer(clientX) {
-    const rect = ridge.getBoundingClientRect();
-    pointerX = ((clientX - rect.left) / rect.width) * RIDGE_WIDTH;
+  /* ---- Selection, framing and jumping ---- */
+  function select(p, { instant = false } = {}) {
+    if (!p || !isVisible(p)) return;
+    selected = p;
+    setActive(p);
+    view?.frame(p, { instant });
+    notify();
   }
 
-  function releasePointer() {
-    pointerX = null;
-    updateTargets();
-  }
-
-  function stepBy(dir) {
-    const list = peaks.filter(isVisible);
-    if (!list.length) return;
-    const i = list.indexOf(active);
-    const next =
-      i === -1
-        ? list[0]
-        : list[Math.max(0, Math.min(list.length - 1, i + dir))];
-    setActive(next);
+  function zoomOut({ instant = false } = {}) {
+    if (!selected) return false;
+    selected = null;
+    view?.frame(null, { instant });
+    notify();
+    return true;
   }
 
   function jump() {
     if (active && isVisible(active)) onJump(active.slug);
   }
 
-  ridge.addEventListener("pointermove", (e) => {
+  /* ---- Picking ---- */
+  // The visible pin whose pole passes closest to a point, and how close
+  function nearest(clientX, clientY, verticalWeight = 1) {
+    const rect = stage.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    let best = null;
+    let distance = Infinity;
+    for (const p of pins) {
+      // Skip pins filtered out, and pins the camera has left out of view
+      if (!isVisible(p) || p.live?.out) continue;
+      const g = geometry(p);
+      const top = g.y - g.pole - LIFT;
+      const cy = Math.max(top, Math.min(g.y, y));
+      const d = Math.hypot(g.x - x, (cy - y) * verticalWeight);
+      if (d < distance) {
+        distance = d;
+        best = p;
+      }
+    }
+    return { pin: best, distance };
+  }
+
+  /* ---- Pointer and touch ---- */
+  map.addEventListener("pointerdown", (e) => {
     if (e.target.closest(".flag-card")) return;
-    if (e.pointerType === "mouse" || e.buttons) {
-      trackPointer(e.clientX);
-      const p = pick(e.clientX, e.clientY);
-      if (p !== active) setActive(p);
-      else updateTargets();
+    press = { x: e.clientX, y: e.clientY, type: e.pointerType };
+    lastPress = { ...press, time: performance.now() };
+    scrubbing = false;
+  });
+
+  map.addEventListener("pointermove", (e) => {
+    if (e.target.closest(".flag-card")) return;
+    if (e.pointerType === "mouse") {
+      // Mouse: always preview the nearest pin; the camera stays put
+      const { pin } = nearest(e.clientX, e.clientY);
+      if (pin) setActive(pin);
+    } else if (press && e.buttons) {
+      // Touch: a sideways drag previews each resort the finger passes
+      if (!scrubbing && Math.abs(e.clientX - press.x) > SCRUB_START) {
+        scrubbing = true;
+      }
+      if (scrubbing) {
+        const { pin } = nearest(e.clientX, e.clientY, 0.35);
+        if (pin) setActive(pin);
+      }
     }
   });
 
-  ridge.addEventListener("pointerleave", releasePointer);
-  ridge.addEventListener("pointercancel", releasePointer);
-  ridge.addEventListener("pointerup", (e) => {
-    if (e.pointerType !== "mouse") releasePointer();
-  });
+  const release = () => {
+    press = null;
+  };
+  map.addEventListener("pointerup", release);
+  map.addEventListener("pointercancel", release);
 
-  ridge.addEventListener("pointerdown", (e) => {
+  map.addEventListener("click", (e) => {
     if (e.target.closest(".flag-card")) return;
-    lastPointerType = e.pointerType;
-    const p = pick(e.clientX, e.clientY);
-    wasActiveOnPress = p === active;
-    setActive(p);
-  });
-
-  ridge.addEventListener("click", (e) => {
-    if (e.target.closest(".flag-card")) return;
-    // Mouse users jump straight away; touch users tap once to preview
-    if (lastPointerType === "mouse" || wasActiveOnPress) jump();
+    // Pins are links for visitors without scripts; here a click selects
+    e.preventDefault();
+    if (scrubbing) {
+      scrubbing = false;
+      return;
+    }
+    // Use where the pointer went down: on touch screens the browser moves a
+    // tap's click onto the nearest link, which may be a neighbouring pin
+    const recent = lastPress && performance.now() - lastPress.time < 1500;
+    const { pin, distance } = recent
+      ? nearest(lastPress.x, lastPress.y)
+      : nearest(e.clientX, e.clientY);
+    if (pin && distance <= HIT_RADIUS) {
+      if (pin === selected) jump();
+      else select(pin);
+    } else {
+      zoomOut();
+    }
   });
 
   card.addEventListener("click", (e) => {
@@ -340,374 +413,153 @@ function createRange(ridge, svg, { onJump, onActivate }) {
     jump();
   });
 
-  ridge.addEventListener("keydown", (e) => {
+  /* ---- Keyboard ---- */
+  function stepBy(dir) {
+    const list = pins.filter(isVisible);
+    if (!list.length) return;
+    const i = list.indexOf(selected ?? active);
+    const next =
+      i === -1
+        ? list[dir > 0 ? 0 : list.length - 1]
+        : list[Math.max(0, Math.min(list.length - 1, i + dir))];
+    select(next);
+  }
+
+  function choose() {
+    if (!active || !isVisible(active)) return;
+    if (active === selected) jump();
+    else select(active);
+  }
+
+  map.addEventListener("keydown", (e) => {
     const keys = {
       ArrowRight: () => stepBy(1),
       ArrowDown: () => stepBy(1),
       ArrowLeft: () => stepBy(-1),
       ArrowUp: () => stepBy(-1),
-      Home: () => setActive(peaks.find(isVisible)),
-      End: () => setActive(peaks.findLast(isVisible)),
-      Enter: jump,
-      " ": jump,
+      Home: () => select(pins.find(isVisible)),
+      End: () => select(pins.findLast(isVisible)),
+      Enter: choose,
+      " ": choose,
     };
     if (keys[e.key]) {
       e.preventDefault();
       keys[e.key]();
+    } else if (e.key === "Escape" && zoomOut()) {
+      e.preventDefault();
     }
   });
 
-  docked.addEventListener("change", placeFlag);
-
-  new ResizeObserver(() => {
-    size = { w: ridge.clientWidth, h: ridge.clientHeight };
+  /* ---- Layout ---- */
+  const relayout = () => {
+    size = { w: stage.clientWidth, h: stage.clientHeight };
     placeFlag();
-    ridge.dispatchEvent(new CustomEvent("ridgeresize"));
-  }).observe(ridge);
+  };
+  narrow.addEventListener("change", relayout);
+  new ResizeObserver(relayout).observe(stage);
 
-  // Show the summit flag on #1 once the range has risen
-  const best = () => peaks.filter(isVisible).sort((a, b) => a.rank - b.rank)[0];
+  // Show the flag on the top-ranked resort once the pins have risen
+  const best = () => pins.filter(isVisible).sort((a, b) => a.rank - b.rank)[0];
   setTimeout(
     () => {
-      if (!active) setActive(best());
+      if (!active) {
+        const top = best();
+        if (top) setActive(top);
+      }
     },
     reduceMotion ? 0 : 1500,
   );
 
   return {
-    toPx,
-    lifted,
-    trailPeak,
-    size: () => size,
+    pins,
+    stage,
+    map,
     /**
-     * Dim peaks that don't match the current filters
+     * Dim pins that don't match the current filters
      * @param {Set<string>|null} slugs - Visible resort slugs, or null for all
      */
     setVisible(slugs) {
       visible = slugs;
-      for (const p of peaks) p.el.classList.toggle("is-dim", !isVisible(p));
-      ridge.classList.toggle("track-dim", !!trailPeak && !isVisible(trailPeak));
+      for (const p of pins) p.el.classList.toggle("is-dim", !isVisible(p));
+      if (selected && !isVisible(selected)) zoomOut();
       if (active && !isVisible(active)) {
         const next = best();
         if (next) setActive(next);
-        else {
-          active.el.classList.remove("is-active");
-          active = null;
-          flag.hidden = true;
-        }
-      } else if (!active && slugs?.size) {
-        setActive(best());
+        else clearActive();
+      } else if (!active) {
+        const next = best();
+        if (next) setActive(next);
       }
-      updateTargets();
+    },
+    /**
+     * Hand the camera to a 3D view. It frames resorts (or the whole map for
+     * null) and reports where pins stand through place().
+     * @param {{frame: (pin: object|null, opts: {instant?: boolean}) => void}} v
+     */
+    attachView(v) {
+      view = v;
+      stage.classList.add("is-live");
+      if (!zoomButton) {
+        zoomButton = document.createElement("button");
+        zoomButton.type = "button";
+        zoomButton.className = "btn btn-solid map-zoom";
+        zoomButton.innerHTML = `${icon("fit")}Zoom out`;
+        zoomButton.addEventListener("click", () => {
+          zoomOut();
+          // The button hides itself, so hand focus back to the map
+          map.focus({ preventScroll: true });
+        });
+        stage.append(zoomButton);
+      }
+      if (selected) view.frame(selected, { instant: true });
+      syncZoomButton();
+    },
+    /** Give the camera back, e.g. when the WebGL context is lost */
+    detachView() {
+      view = null;
+      stage.classList.remove("is-live");
+      selected = null;
+      for (const p of pins) {
+        p.live = null;
+        p.el.style.removeProperty("--x");
+        p.el.style.removeProperty("--y");
+        p.el.classList.remove("is-out");
+        p.el.style.setProperty("--ph", (p.pole * 100).toFixed(2));
+      }
+      placeFlag();
+      notify();
+    },
+    /**
+     * Move pins to where the 3D view draws them
+     * @param {Map<string, {x: number, y: number, pole: number, z: number}>}
+     *   updates - Stage fractions for the base point and pole height
+     */
+    place(updates) {
+      for (const p of pins) {
+        const u = updates.get(p.slug);
+        if (!u) continue;
+        p.live = u;
+        const s = p.el.style;
+        s.setProperty("--x", (u.x * 100).toFixed(3));
+        s.setProperty("--y", (u.y * 100).toFixed(3));
+        s.setProperty("--ph", (u.pole * 100).toFixed(3));
+        s.setProperty("--z", String(u.z));
+        p.el.classList.toggle("is-out", !!u.out);
+      }
+      placeFlag();
+    },
+    zoomOut,
+    isVisible,
+    /** Called with { active, selected } whenever either changes */
+    onChange(fn) {
+      listeners.add(fn);
     },
   };
 }
 
 /* --------------------------------------------------------------------------
-   Skier: a low-poly 3D figure skins up the switchbacks to the #1 summit,
-   celebrates, carves back down, then does it all again. The track is
-   laid down on the first ascent.
-   -------------------------------------------------------------------------- */
-const CLIMB_MS = 13000;
-const KICK_TURN_MS = 650;
-const SUMMIT_MS = 1900;
-const DESCENT_MS = 3400;
-const REST_MS = 1500;
-const START_DELAY_MS = 1700;
-const FIGURE_RATIO = 3; // canvas size relative to the figure's height
-const FIGURE_METRES = 1.75;
-
-// Headings in degrees: 0 faces east, 90 faces into the scene, 270 faces you
-const HEADING_EAST = 20;
-const HEADING_WEST = 160;
-const HEADING_VIEWER = 270;
-
-function parsePoints(d) {
-  const nums = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
-  const points = [];
-  for (let i = 0; i + 1 < nums.length; i += 2)
-    points.push([nums[i], nums[i + 1]]);
-  return points;
-}
-
-// Carving S-turns down the shaded east face, fading out into the valley mist
-function buildDescent(cx, top, w, h) {
-  const points = [];
-  const steps = 70;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    points.push([
-      cx + t * w * 0.3 + Math.sin(t * Math.PI * 5) * (3 + 15 * t),
-      top + 3 + t * h * 0.68,
-    ]);
-  }
-  return points;
-}
-
-function initSkier(ridge, range, { onSummit, onSpray }) {
-  const trail = ridge.querySelector(".trail");
-  const canvas = document.getElementById("skier");
-  const peak = range.trailPeak;
-  const figure = canvas && createSkier3D(canvas);
-  if (!trail || !figure || !peak) return;
-
-  const groove = trail.querySelector(".trail-groove");
-  const line = trail.querySelector(".trail-line");
-  const descentPath = trail.querySelector(".trail-descent");
-  const fullTrail = line.getAttribute("d");
-  const climb = parsePoints(fullTrail);
-  const { cx, top, w, h } = Object.fromEntries(
-    ["cx", "top", "w", "h"].map((k) => [k, Number(trail.dataset[k])]),
-  );
-  const descent = buildDescent(cx, top, w, h);
-  if (climb.length < 2) return;
-
-  const figurePx = () => canvas.clientWidth / FIGURE_RATIO;
-
-  // Distances measured in screen pixels so the pace feels right on any screen
-  let climbLengths = [];
-  let descentLengths = [];
-  const measure = (points) => {
-    const { w: pw, h: ph } = range.size();
-    const kx = pw / RIDGE_WIDTH;
-    const ky = ph / RIDGE_HEIGHT;
-    const lengths = [0];
-    for (let i = 1; i < points.length; i++) {
-      const dx = (points[i][0] - points[i - 1][0]) * kx;
-      const dy = (points[i][1] - points[i - 1][1]) * ky;
-      lengths.push(lengths[i - 1] + Math.hypot(dx, dy));
-    }
-    return lengths;
-  };
-  const remeasure = () => {
-    climbLengths = measure(climb);
-    descentLengths = measure(descent);
-  };
-  remeasure();
-
-  function sample(points, lengths, dist) {
-    const d = Math.max(0, Math.min(lengths.at(-1), dist));
-    let i = 1;
-    while (i < lengths.length - 1 && lengths[i] < d) i++;
-    const span = lengths[i] - lengths[i - 1] || 1;
-    const t = (d - lengths[i - 1]) / span;
-    const [x1, y1] = points[i - 1];
-    const [x2, y2] = points[i];
-    return { point: [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t], index: i };
-  }
-
-  function partialPath(points, lengths, dist) {
-    const { point, index } = sample(points, lengths, dist);
-    const drawn = [...points.slice(0, index), point];
-    return `M${drawn.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
-  }
-
-  // Put the figure on the path and read off the local direction of travel
-  let face = 1;
-  function place(points, lengths, dist) {
-    const here = sample(points, lengths, dist).point;
-    const [px, py] = range.toPx(...range.lifted(peak, here));
-    canvas.style.setProperty("--sx", `${px}px`);
-    canvas.style.setProperty("--sy", `${py}px`);
-
-    const at = (d) => range.toPx(...sample(points, lengths, d).point);
-    const [ax, ay] = at(dist - 9);
-    const [bx, by] = at(dist + 9);
-    const [mx] = at(dist);
-    const dx = bx - ax;
-    const dy = by - ay;
-    let turned = false;
-    if (Math.abs(dx) > 1.2) {
-      const next = Math.sign(dx);
-      turned = next !== face;
-      face = next;
-    }
-    return {
-      dx,
-      dy,
-      px,
-      py,
-      turned,
-      bend: ax + bx - 2 * mx,
-      slope: Math.max(
-        -24,
-        Math.min(24, (Math.atan2(-dy, Math.abs(dx)) * 180) / Math.PI),
-      ),
-    };
-  }
-
-  const heading = () => (face > 0 ? HEADING_EAST : HEADING_WEST);
-  const metres = (px) => (px / figurePx()) * FIGURE_METRES;
-
-  function render(dt, input) {
-    figure.update(dt, input);
-    figure.draw(figurePx());
-  }
-
-  const settle = (input) => {
-    for (let i = 0; i < 90; i++) figure.update(16, input);
-    figure.draw(figurePx(), { snap: true });
-  };
-
-  if (reduceMotion) {
-    place(climb, climbLengths, climbLengths.at(-1));
-    canvas.classList.add("is-on");
-    const still = { mode: "summit", yaw: HEADING_VIEWER, slope: 0, travel: 0 };
-    settle(still);
-    ridge.addEventListener("ridgeresize", () => {
-      figure.resize();
-      figure.draw(figurePx(), { snap: true });
-    });
-    document.addEventListener("themechange", () => {
-      figure.readColors();
-      figure.draw(figurePx(), { snap: true });
-    });
-    return;
-  }
-
-  // Hide the track until the skier lays it down
-  let firstAscent = true;
-  groove.setAttribute("d", "M0 0");
-  line.setAttribute("d", "M0 0");
-
-  let phase = "wait";
-  let elapsed = 0;
-  let dist = 0;
-  let hold = 0;
-  let turnTo = HEADING_EAST;
-  let lastDx = 0;
-
-  function enter(next) {
-    phase = next;
-    elapsed = 0;
-    if (next === "climb") {
-      dist = 0;
-      hold = 0;
-      face = 1;
-      descentPath.setAttribute("d", "");
-      descentPath.classList.remove("is-fading");
-      place(climb, climbLengths, 0);
-      figure.reset(HEADING_EAST);
-      canvas.classList.add("is-on");
-    } else if (next === "summit") {
-      if (firstAscent) {
-        firstAscent = false;
-        groove.setAttribute("d", fullTrail);
-        line.setAttribute("d", fullTrail);
-      }
-      onSummit(peak);
-    } else if (next === "rest") {
-      canvas.classList.remove("is-on");
-      descentPath.classList.add("is-fading");
-    }
-  }
-
-  function update(dt) {
-    elapsed += dt;
-    if (phase === "wait") {
-      if (elapsed > START_DELAY_MS) enter("climb");
-    } else if (phase === "climb") {
-      const total = climbLengths.at(-1);
-      let travelled = 0;
-      if (hold > 0) {
-        hold -= dt;
-      } else {
-        travelled = (total / CLIMB_MS) * dt;
-        dist += travelled;
-      }
-      if (firstAscent) {
-        const d = partialPath(climb, climbLengths, dist);
-        groove.setAttribute("d", d);
-        line.setAttribute("d", d);
-      }
-      const spot = place(climb, climbLengths, dist);
-      // Pause for a kick turn whenever the track switches back
-      if (spot.turned && dist > 8) {
-        hold = KICK_TURN_MS;
-        turnTo = heading();
-      }
-      render(
-        dt,
-        hold > 0
-          ? {
-              mode: "turn",
-              yaw: turnTo,
-              slope: 0,
-              travel: 0,
-              turn: 1 - hold / KICK_TURN_MS,
-            }
-          : {
-              mode: "climb",
-              yaw: heading(),
-              slope: spot.slope,
-              travel: metres(travelled),
-            },
-      );
-      if (dist >= total) enter("summit");
-    } else if (phase === "summit") {
-      place(climb, climbLengths, climbLengths.at(-1));
-      render(dt, { mode: "summit", yaw: HEADING_VIEWER, slope: 0, travel: 0 });
-      if (elapsed > SUMMIT_MS) enter("descend");
-    } else if (phase === "descend") {
-      const t = Math.min(1, elapsed / DESCENT_MS);
-      const d = Math.pow(t, 1.6) * descentLengths.at(-1);
-      descentPath.setAttribute("d", partialPath(descent, descentLengths, d));
-      const spot = place(descent, descentLengths, d);
-      const across = spot.dx / (Math.hypot(spot.dx, spot.dy) || 1);
-      // Kick up a little spray each time the skis change direction
-      if (Math.sign(spot.dx) !== Math.sign(lastDx) && Math.abs(spot.dx) > 1) {
-        onSpray(spot.px, spot.py);
-      }
-      lastDx = spot.dx;
-      render(dt, {
-        mode: "descend",
-        yaw: HEADING_VIEWER + 55 * across,
-        slope: 0,
-        travel: 0,
-        lean: Math.max(-28, Math.min(28, -spot.bend * 7)),
-      });
-      if (t >= 1) enter("rest");
-    } else if (phase === "rest") {
-      if (elapsed > REST_MS) enter("climb");
-    }
-  }
-
-  // Only animate while the hero is on screen and the tab is visible
-  let running = false;
-  let inView = true;
-  let lastTime = 0;
-  const loop = (now) => {
-    if (!running) return;
-    update(Math.min(50, now - lastTime));
-    lastTime = now;
-    requestAnimationFrame(loop);
-  };
-  const sync = () => {
-    const next = inView && !document.hidden;
-    if (next === running) return;
-    running = next;
-    if (running) {
-      lastTime = performance.now();
-      requestAnimationFrame(loop);
-    }
-  };
-
-  ridge.addEventListener("ridgeresize", () => {
-    remeasure();
-    figure.resize();
-  });
-  document.addEventListener("themechange", () => figure.readColors());
-  new IntersectionObserver(([entry]) => {
-    inView = entry.isIntersecting;
-    sync();
-  }).observe(ridge);
-  document.addEventListener("visibilitychange", sync);
-  sync();
-}
-
-/* --------------------------------------------------------------------------
    Snowfall: drifts with the cursor; flakes glint in the headlamp after dark.
-   burst() throws a puff of spindrift off a summit.
+   burst() throws a puff of spindrift off a pin.
    -------------------------------------------------------------------------- */
 function initSnow(hero) {
   const canvas = document.getElementById("snow");
@@ -781,7 +633,7 @@ function initSnow(hero) {
       ctx.fill();
     }
 
-    // Spindrift: blown east off the summit, slowed by the air, then settling
+    // Spindrift: blown east off the pin, slowed by the air, then settling
     for (let i = puffs.length - 1; i >= 0; i--) {
       const p = puffs[i];
       p.life += 1;
@@ -855,7 +707,6 @@ function initSnow(hero) {
    -------------------------------------------------------------------------- */
 function initAtmosphere(hero) {
   if (!finePointer) return;
-  const far = hero.querySelector(".range-far");
   const copy = hero.querySelector(".hero-copy");
   const sky = hero.querySelector(".sky");
   let frame = null;
@@ -890,7 +741,6 @@ function initAtmosphere(hero) {
         hero.style.setProperty("--my", `${my}px`);
       }
       if (!reduceMotion) {
-        far.style.transform = `translate3d(${x * -18}px, ${y * -6}px, 0)`;
         copy.style.transform = `translate3d(${x * 10}px, ${y * 4}px, 0)`;
         sky.style.transform = `translate3d(${x * -8}px, ${y * -4}px, 0)`;
       }
