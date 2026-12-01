@@ -46,8 +46,6 @@
   --on-sky: #ffffff;
   --title: #ffc22e;
   --horizon-glow: rgba(255, 255, 255, 0.55);
-  --far-1: rgba(255, 255, 255, 0.16);
-  --far-2: rgba(255, 255, 255, 0.28);
 
   /* surfaces */
   --bg: #f2f5fd;
@@ -77,36 +75,20 @@
   --no-bg: #e4e7ff;
   --no-ink: #2b3180;
 
-  /* mountains */
-  --m-far: #f8faff;
-  --m-near: #d5dffa;
-  --m-cap: #ffffff;
-  --m-edge: rgba(30, 60, 190, 0.22);
-  --m-facet: 30 60 190;
-  --f1: 0.06;
-  --f2: 0.17;
-  --f3: 0.27;
-  --vol: 0.24;
-  --m-rock: 84 100 166;
-  --rock-a: 0.36;
-  --m-tree: 38 56 138;
-  --tree-a: 0.34;
-  --tex: 0.8;
-  --m-rim: rgba(255, 255, 255, 0.95);
-  --m-glow: #ffcf4a;
-  --m-glow-rim: #fff3c2;
-  --trail-groove: rgba(24, 56, 224, 0.32);
-  --trail-line: #ffffff;
-  --trail-descent: rgba(24, 56, 224, 0.5);
-
-  /* skier */
-  --sk-jacket: #ff3b30;
-  --sk-jacket-2: #d92b22;
-  --sk-pants: #24336f;
-  --sk-pack: #2c3c86;
-  --sk-ski: #142160;
-  --sk-pole: #3a4577;
-  --sk-beanie: #ffc22e;
+  /* hero map terrain and pins */
+  --map-low: #8fa8f0;
+  --map-high: #ffffff;
+  --map-shade: #2a45c0;
+  --map-contour: rgba(15, 30, 130, 0.32);
+  --map-index: rgba(15, 30, 130, 0.6);
+  --map-glow: #ffc22e;
+  --pin-pole: #0b1f7a;
+  --pin-ring: #0b1f7a;
+  --pin-plain: #ffffff;
+  --place-ink: #0b1f7a;
+  --place-halo: rgba(255, 255, 255, 0.85);
+  --compass-north: #e0383e;
+  --pin-base: rgba(11, 31, 122, 0.45);
 
   /* elevation */
   --tk-edge: rgba(10, 19, 56, 0.07);
@@ -133,8 +115,6 @@
     --sky-4: #3a2457;
     --title: #eef2ff;
     --horizon-glow: rgba(255, 128, 110, 0.32);
-    --far-1: rgba(140, 160, 255, 0.07);
-    --far-2: rgba(140, 160, 255, 0.11);
     --bg: #050920;
     --bg-2: #0a1030;
     --paper: #0c1434;
@@ -158,33 +138,19 @@
     --yes-ink: #ffd76e;
     --no-bg: rgba(150, 165, 255, 0.13);
     --no-ink: #bcc6ff;
-    --m-far: #1e2861;
-    --m-near: #0b1234;
-    --m-cap: #d3ddfc;
-    --m-edge: rgba(160, 180, 255, 0.16);
-    --m-facet: 4 8 44;
-    --f1: 0.16;
-    --f2: 0.4;
-    --f3: 0.56;
-    --vol: 0.55;
-    --m-rock: 3 6 28;
-    --rock-a: 0.5;
-    --m-tree: 2 4 20;
-    --tree-a: 0.55;
-    --tex: 1;
-    --m-rim: rgba(205, 218, 255, 0.6);
-    --m-glow: #ff9f85;
-    --m-glow-rim: #ffd9cc;
-    --trail-groove: rgba(0, 2, 16, 0.55);
-    --trail-line: rgba(214, 226, 255, 0.85);
-    --trail-descent: rgba(255, 215, 120, 0.7);
-    --sk-jacket: #ff5a4f;
-    --sk-jacket-2: #e0443a;
-    --sk-pants: #3a4a9e;
-    --sk-pack: #2a3672;
-    --sk-ski: #ffcd4a;
-    --sk-pole: #c3cbef;
-    --sk-beanie: #ffcd4a;
+    --map-low: #0c1542;
+    --map-high: #7d8ad6;
+    --map-shade: #010312;
+    --map-contour: rgba(170, 190, 255, 0.22);
+    --map-index: rgba(170, 190, 255, 0.45);
+    --map-glow: #ffcd4a;
+    --pin-pole: #e6ecff;
+    --pin-ring: #e6ecff;
+    --pin-plain: #8f9bd0;
+    --place-ink: #e6ecff;
+    --place-halo: rgba(1, 3, 13, 0.8);
+    --compass-north: #ff6b6b;
+    --pin-base: rgba(230, 236, 255, 0.35);
     --tk-edge: rgba(150, 170, 255, 0.1);
     --tk-shadow: rgba(0, 0, 0, 0.45);
     --tk-shadow-strong: rgba(0, 0, 0, 0.6);
@@ -206,8 +172,6 @@
   --sky-4: #3a2457;
   --title: #eef2ff;
   --horizon-glow: rgba(255, 128, 110, 0.32);
-  --far-1: rgba(140, 160, 255, 0.07);
-  --far-2: rgba(140, 160, 255, 0.11);
   --bg: #050920;
   --bg-2: #0a1030;
   --paper: #0c1434;
@@ -231,33 +195,19 @@
   --yes-ink: #ffd76e;
   --no-bg: rgba(150, 165, 255, 0.13);
   --no-ink: #bcc6ff;
-  --m-far: #1e2861;
-  --m-near: #0b1234;
-  --m-cap: #d3ddfc;
-  --m-edge: rgba(160, 180, 255, 0.16);
-  --m-facet: 4 8 44;
-  --f1: 0.16;
-  --f2: 0.4;
-  --f3: 0.56;
-  --vol: 0.55;
-  --m-rock: 3 6 28;
-  --rock-a: 0.5;
-  --m-tree: 2 4 20;
-  --tree-a: 0.55;
-  --tex: 1;
-  --m-rim: rgba(205, 218, 255, 0.6);
-  --m-glow: #ff9f85;
-  --m-glow-rim: #ffd9cc;
-  --trail-groove: rgba(0, 2, 16, 0.55);
-  --trail-line: rgba(214, 226, 255, 0.85);
-  --trail-descent: rgba(255, 215, 120, 0.7);
-  --sk-jacket: #ff5a4f;
-  --sk-jacket-2: #e0443a;
-  --sk-pants: #3a4a9e;
-  --sk-pack: #2a3672;
-  --sk-ski: #ffcd4a;
-  --sk-pole: #c3cbef;
-  --sk-beanie: #ffcd4a;
+  --map-low: #0c1542;
+  --map-high: #7d8ad6;
+  --map-shade: #010312;
+  --map-contour: rgba(170, 190, 255, 0.22);
+  --map-index: rgba(170, 190, 255, 0.45);
+  --map-glow: #ffcd4a;
+  --pin-pole: #e6ecff;
+  --pin-ring: #e6ecff;
+  --pin-plain: #8f9bd0;
+  --place-ink: #e6ecff;
+  --place-halo: rgba(1, 3, 13, 0.8);
+  --compass-north: #ff6b6b;
+  --pin-base: rgba(230, 236, 255, 0.35);
   --tk-edge: rgba(150, 170, 255, 0.1);
   --tk-shadow: rgba(0, 0, 0, 0.45);
   --tk-shadow-strong: rgba(0, 0, 0, 0.6);
@@ -936,6 +886,12 @@ p {
 
 .footer-secondary {
   opacity: 0.8;
+}
+
+.footer-map-credit a {
+  color: #eef2ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .footer-nav {

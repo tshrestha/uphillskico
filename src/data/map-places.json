@@ -1,0 +1,23 @@
+{
+  "denver": {
+    "name": "Denver",
+    "lat": 39.739,
+    "lng": -104.985,
+    "source": "gnis",
+    "ref": "201738"
+  },
+  "boulder": {
+    "name": "Boulder",
+    "lat": 40.015,
+    "lng": -105.271,
+    "source": "gnis",
+    "ref": "178680"
+  },
+  "colorado-springs": {
+    "name": "Colorado Springs",
+    "lat": 38.834,
+    "lng": -104.821,
+    "source": "gnis",
+    "ref": "204797"
+  }
+}

@@ -6,19 +6,26 @@ import "../styles/home.css";
 import resorts from "../../resorts.json";
 import { trailMaps } from "../trailmaps-data.js";
 import { Image } from "astro:assets";
-import { generateRidge } from "../shared.js";
 import { getMapImage, THUMB } from "../data/trailmap-images.js";
-import peakTexture from "../assets/images/peak-texture.png";
 import { SITE } from "../data/pages.js";
+import { mapPins, mapPlaces, mapPoster } from "../data/map-data.js";
+import { MAP_VIEW } from "../map-camera.js";
 
 const resortCount = resorts.length;
+
+// The compass is drawn as the ground seen from the map's camera: flattened
+// by its pitch, which differs between the two stage shapes
+const squash = (shape) =>
+  Math.sin((MAP_VIEW.shapes[shape].pitch * Math.PI) / 180).toFixed(3);
+const compassStyle = {
+  "--squash-wide": squash("wide"),
+  "--squash-narrow": squash("narrow"),
+};
 const passCount = (pass) => resorts.filter((r) => r.pass === pass).length;
 const accessCount = (value) =>
   resorts.filter((r) => r.uphillPolicy?.operationalHoursAccess === value)
     .length;
 const mapResortCount = new Set(trailMaps.map((m) => m.resort)).size;
-
-const ridge = generateRidge(resorts, { textureHref: peakTexture.src });
 
 // Structured data. Lists and counts come from resorts.json; the FAQ answers
 // are editorial copy and stay hand-written.
@@ -129,21 +136,6 @@ const imageAlt =
       <span class="sun"></span>
       <span class="moon"></span>
     </div>
-    <svg
-      class="range-far"
-      viewBox="0 0 1000 240"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <path
-        class="far-1"
-        d="M0 42L46 117L77 49L111 99L186 136L208 101L231 133L288 161L306 149L326 169L376 148L393 118L412 139L463 161L482 120L502 140L553 173L570 172L589 171L647 137L670 84L695 112L762 185L785 177L811 185L880 196L904 185L931 193L990 108L1007 46L1025 95L1000 240L0 240Z"
-      />
-      <path
-        class="far-2"
-        d="M0 151L25 178L42 153L60 177L99 178L109 154L120 174L157 177L173 145L189 164L237 180L254 169L274 176L320 159L334 125L349 155L394 153L410 109L429 141L481 200L500 188L521 191L566 175L578 164L592 182L629 198L641 203L656 207L698 167L714 133L731 164L783 158L803 111L825 142L868 151L878 98L889 135L922 176L935 153L948 175L992 143L1009 105L1028 139L1000 240L0 240Z"
-      />
-    </svg>
     <canvas class="snow" id="snow" aria-hidden="true"></canvas>
     <span class="headlamp" aria-hidden="true"></span>
 
@@ -170,29 +162,110 @@ const imageAlt =
       </p>
     </div>
 
-    <div
-      class="ridge"
-      id="ridge"
-      tabindex="0"
-      role="slider"
-      aria-label="Explore resorts on the range"
-      aria-describedby="ridge-hint"
-      aria-valuemin="1"
-      aria-valuemax={resorts.length}
-      aria-orientation="horizontal"
-    >
-      <Fragment set:html={ridge} />
-      <canvas class="skier" id="skier" aria-hidden="true"></canvas>
-      <div class="ridge-flag" id="ridgeFlag" hidden>
-        <a class="flag-card" id="ridgeFlagLink" href="#resorts" tabindex="-1">
-          <span class="visually-hidden">Jump to </span>
-          <span class="rank-chip t1" id="ridgeFlagRank">1</span>
-          <span class="flag-text">
-            <span class="flag-name" id="ridgeFlagName"></span>
-            <span class="flag-meta" id="ridgeFlagMeta"></span>
-          </span>
-          <svg class="i" aria-hidden="true"><use href="#i-arrow-down" /></svg>
-        </a>
+    <div class="map-stage" id="mapStage">
+      <picture class="map-poster" id="mapPoster">
+        <source
+          media="(max-aspect-ratio: 1/1) and (prefers-color-scheme: dark)"
+          data-theme="dark"
+          data-shape="(max-aspect-ratio: 1/1)"
+          srcset={mapPoster.narrow.dark.srcset}
+          sizes="100vw"
+          width={mapPoster.narrow.dark.width}
+          height={mapPoster.narrow.dark.height}
+        />
+        <source
+          media="(max-aspect-ratio: 1/1)"
+          data-theme="light"
+          data-shape="(max-aspect-ratio: 1/1)"
+          srcset={mapPoster.narrow.light.srcset}
+          sizes="100vw"
+          width={mapPoster.narrow.light.width}
+          height={mapPoster.narrow.light.height}
+        />
+        <source
+          media="(prefers-color-scheme: dark)"
+          data-theme="dark"
+          data-shape="all"
+          srcset={mapPoster.wide.dark.srcset}
+          sizes="100vw"
+          width={mapPoster.wide.dark.width}
+          height={mapPoster.wide.dark.height}
+        />
+        <img
+          src={mapPoster.wide.light.src}
+          srcset={mapPoster.wide.light.srcset}
+          sizes="100vw"
+          width={mapPoster.wide.light.width}
+          height={mapPoster.wide.light.height}
+          alt=""
+          fetchpriority="high"
+          decoding="async"
+        />
+      </picture>
+      <div class="map" id="map">
+        <ul class="places" aria-hidden="true">
+          {
+            mapPlaces.map((place) => (
+              <li
+                class="place"
+                data-slug={place.slug}
+                data-lat={place.lat}
+                data-lng={place.lng}
+                data-elev={place.elevation}
+                data-side-w={place.side.w}
+                data-side-n={place.side.n}
+                style={place.vars}
+              >
+                {place.name}
+              </li>
+            ))
+          }
+        </ul>
+        <ul class="pins" aria-label="Resorts on the map">
+          {mapPins.map((pin) => (
+            <li>
+              <a
+                class={`pin t${pin.tier}`}
+                href={`#resort-${pin.slug}`}
+                data-slug={pin.slug}
+                data-name={pin.name}
+                data-rank={pin.rank}
+                data-pass={pin.pass}
+                data-access={pin.access}
+                data-lat={pin.lat}
+                data-lng={pin.lng}
+                data-elev={pin.elevation}
+                style={pin.vars}
+                ><span class="visually-hidden">{pin.name}</span></a
+              >
+            </li>
+          ))}
+        </ul>
+        <div class="ridge-flag" id="ridgeFlag" hidden>
+          <a class="flag-card" id="ridgeFlagLink" href="#resorts" tabindex="-1">
+            <span class="visually-hidden">Jump to </span>
+            <span class="rank-chip t1" id="ridgeFlagRank">1</span>
+            <span class="flag-text">
+              <span class="flag-name" id="ridgeFlagName"></span>
+              <span class="flag-meta" id="ridgeFlagMeta"></span>
+            </span>
+            <svg class="i" aria-hidden="true"><use href="#i-arrow-down" /></svg>
+          </a>
+        </div>
+      </div>
+      <div class="map-compass" aria-hidden="true" style={compassStyle}>
+        <svg viewBox="-38 -30 76 60" focusable="false">
+          <g class="compass-plane">
+            <ellipse class="compass-ring" rx="20" ry="20"></ellipse>
+            <path class="compass-ticks" d="M0 -20v5M0 20v-5"></path>
+            <path class="compass-needle-s" d="M0 -4L-17 0L0 4Z"></path>
+            <path class="compass-needle-n" d="M0 -4L18 0L0 4Z"></path>
+          </g>
+          <text class="compass-n" x="29" y="0">N</text>
+          <text class="compass-s" x="-28" y="0">S</text>
+          <text class="compass-w" x="0" y="0">W</text>
+          <text class="compass-e" x="0" y="0">E</text>
+        </svg>
       </div>
     </div>
   </section>
@@ -212,8 +285,10 @@ const imageAlt =
       <p class="ridge-hint" id="ridge-hint">
         <svg class="i" aria-hidden="true"><use href="#i-swipe" /></svg>
         <span
-          >Each peak above is a resort. Taller means better uphill access,
-          west to east. Hover, drag or use arrow keys to explore.</span
+          >Each pin above is a resort, standing where it really is. Taller pins
+          mean better uphill access, and south to north runs left to right.
+          Hover or drag to preview, click or use the arrow keys to zoom in,
+          then use the flag or press Enter to jump to the resort.</span
         >
       </p>
     </div>
@@ -422,6 +497,18 @@ const imageAlt =
       Keystone, Crested Butte, Telluride, Arapahoe Basin, Copper Mountain,
       Eldora, Steamboat, Winter Park, Aspen Snowmass, and more Colorado ski
       resorts.
+    </p>
+    <p class="footer-secondary footer-map-credit">
+      Map data: elevation from USGS 3DEP; resort and city locations from ©
+      <a
+        href="https://www.openstreetmap.org/copyright"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        OpenStreetMap contributors
+        <span class="visually-hidden">(opens in a new tab)</span>
+      </a>
+      and USGS GNIS.
     </p>
   </Fragment>
 

@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "fmt": "prettier --write \".\"",
-    "texture": "node scripts/generate-texture.js",
+    "terrain": "node scripts/generate-terrain.js",
+    "locations": "node scripts/generate-locations.js",
+    "poster": "node scripts/capture-poster.js",
     "lighthouse": "node scripts/lighthouse.js"
   },
   "keywords": [

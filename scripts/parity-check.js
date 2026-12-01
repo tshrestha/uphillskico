@@ -8,7 +8,7 @@
  *   - the set of .html page paths
  *   - per page: <title>, meta description, canonical, robots, Open Graph and
  *     Twitter tags, h1/h2 text, parsed JSON-LD, ticket and map card visible
- *     text, and the ridge SVG markup (whitespace-normalised)
+ *     text, and the hero map's pins (south-to-north order, names and links)
  *   - the sitemap <loc> set
  *
  * Prints every difference and exits 1 when any are found, 0 otherwise.
@@ -106,17 +106,16 @@ function extract(file) {
       blockText(c) || norm(c.getAttribute("aria-label"));
   });
 
-  const ridge = root.querySelector("#ridge");
-  const ridgeSvgs = ridge
-    ? ridge.querySelectorAll("svg.ridge-svg, svg.trail-svg").map((s) =>
-        norm(s.outerHTML)
-          .replace(/>\s+</g, "><")
-          // Old minifier shortened style numbers (--d:0.30 -> --d:.3)
-          .replace(/--d:([\d.]+)/g, (_, n) => `--d:${Number(n)}`),
-      )
-    : [];
+  // Hero map pins: one per resort, in the map's south-to-north order. Their
+  // positions come from the camera and terrain, so they aren't compared.
+  const pins = root
+    .querySelectorAll("a.pin")
+    .map(
+      (a) =>
+        `${a.getAttribute("data-slug")} | ${norm(a.text)} | ${a.getAttribute("href")}`,
+    );
 
-  return { fields, items, ridge: ridgeSvgs };
+  return { fields, items, pins };
 }
 
 function sitemapLocs(dir) {
@@ -162,23 +161,14 @@ for (const page of basePages.filter((p) => newPages.includes(p))) {
     }
   }
 
-  a.ridge.forEach((svg, i) => {
-    if (svg !== b.ridge[i]) {
-      report(
-        page,
-        `ridge-svg[${i}]`,
-        `${svg.length} chars`,
-        b.ridge[i] ? `${b.ridge[i].length} chars, differs` : "(none)",
-      );
-    }
-  });
-  if (b.ridge.length > a.ridge.length) {
-    report(
-      page,
-      "ridge-svg",
-      `${a.ridge.length} svgs`,
-      `${b.ridge.length} svgs`,
-    );
+  const pinCount = (list) => (list.length ? `${list.length} pins` : "(none)");
+  if (JSON.stringify(a.pins) !== JSON.stringify(b.pins)) {
+    report(page, "hero pins", pinCount(a.pins), pinCount(b.pins));
+    a.pins.forEach((pin, i) => {
+      if (b.pins.length && pin !== b.pins[i]) {
+        report(page, `hero pin[${i}]`, pin, b.pins[i] ?? "(none)");
+      }
+    });
   }
 }
 
