@@ -33,6 +33,14 @@ export const EDGE = { fade: 34, corner: 80, wobble: 6 };
 export const SKY_STOPS = [0, 0.38, 0.68, 0.86, 1];
 
 /**
+ * Where (as a fraction of the hero's height) the terrain starts turning into
+ * the page's colour, so the hero runs into the page with no seam. This is
+ * done in colour rather than transparency, so nothing behind the map (the
+ * horizon glow) can show through at the foot.
+ */
+export const FOOT_FADE = 0.9;
+
+/**
  * How far (km) a world point lies inside the terrain's rounded outline
  * @param {number} x - World x (km east of the centre)
  * @param {number} z - World z (km south of the centre)
@@ -108,6 +116,7 @@ uniform vec3 u_sky[5]; // the hero's sky gradient, top to bottom
 uniform float u_skyStop[5];
 uniform vec2 u_frame; // the canvas's top and bottom, as fractions of the hero
 uniform float u_canvasHeight; // device pixels
+uniform float u_foot; // hero fraction where the terrain starts fading into the page
 uniform vec2 u_hazeRange;
 uniform vec4 u_contour;
 uniform vec4 u_index;
@@ -189,10 +198,13 @@ float insideEdge(vec2 p) {
   return u_edge.y - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
 }
 
+// How far down the hero this pixel is (0 top, 1 bottom)
+float heroY() {
+  return mix(u_frame.x, u_frame.y, 1.0 - gl_FragCoord.y / u_canvasHeight);
+}
+
 // The sky behind this pixel: the hero's gradient at its height
-vec3 skyBehind() {
-  float y = 1.0 - gl_FragCoord.y / u_canvasHeight;
-  float t = mix(u_frame.x, u_frame.y, y);
+vec3 skyBehind(float t) {
   vec3 c = u_sky[0];
   for (int i = 1; i < 5; i++) {
     c = mix(c, u_sky[i], clamp((t - u_skyStop[i - 1]) / (u_skyStop[i] - u_skyStop[i - 1]), 0.0, 1.0));
@@ -236,10 +248,15 @@ void main() {
 
   // Into the sky: distance haze, then towards the edge the terrain takes on
   // the sky's colour before it turns transparent, so no seam shows
-  vec3 sky = skyBehind();
+  float heroT = heroY();
+  vec3 sky = skyBehind(heroT);
   col = mix(col, sky, smoothstep(u_hazeRange.x, u_hazeRange.y, v_depth) * 0.6);
   col = mix(sky, col, smoothstep(0.15, 1.0, edge));
   float alpha = smoothstep(0.0, 0.45, edge);
+  // At the hero's foot the terrain turns into the page's colour
+  float foot = smoothstep(u_foot, 1.0, heroT);
+  col = mix(col, u_sky[4], foot);
+  alpha = mix(alpha, 1.0, foot);
   // Premultiplied, as the canvas composites it over the sky
   o = vec4(col * alpha, alpha);
 }`;

@@ -210,3 +210,7 @@
 
 - [x] 14.1 Make the map bigger on phones: give each stage shape its own vertical exaggeration (18× narrow, 12× wide), make the narrow stage square and lower its camera to 46°. Verify the behaviour and camera suites, the poster overlays (≤ 2.2 grey levels) and a mobile Lighthouse median of performance ≥ 95 with TBT under 50 ms.
 - [x] 14.2 Float the flag card above its pin on phones too (no more docking at the map's foot), hanging below the pin near the title band; move the phone compass to the map's lower-left corner; choose city label sides per shape. Verify on 375 px and 400 px phones and at 1440 px that, for every pin, the card never reaches the title, no pin or label is off screen, and the compass covers nothing.
+
+## 15. Owner feedback from the sixth review
+
+- [x] 15.1 Make the hero's foot seamless on phones: extend the terrain east across the plains so the foreground runs past the bottom of a phone's map, and fade the terrain into the page colour in the shader over the hero's last 10%, instead of fading to transparency. Verify in 3× phone crops, in both themes, that no band shows between the map and the page. Verify that posters still match (≤ 2.2 grey levels), glides hold 60 fps on a GPU, and the mobile Lighthouse median for `/` stays at performance ≥ 95 with TBT under 50 ms.

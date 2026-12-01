@@ -32,8 +32,10 @@ const outDir = join(__dirname, "..", "src/assets/terrain");
 // Colorado's mountains and the Front Range cities, plus enough of the
 // neighbouring states that the landscape runs off both sides of a wide
 // screen; only its far edge fades into the sky
-const CROP = { west: -109.6, east: -103.8, south: 35.2, north: 42.7 };
-const WIDTH = 352; // heightmap pixels, west to east
+// (east across the plains far enough that the foreground runs past the
+// bottom of a phone's map too)
+const CROP = { west: -109.6, east: -102.8, south: 35.2, north: 42.7 };
+const WIDTH = 412; // heightmap pixels, west to east
 const OVERSAMPLE = 4; // download at 4× and average down to limit aliasing
 const SERVICE =
   "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";

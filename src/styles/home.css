@@ -316,22 +316,18 @@
 }
 
 /* The terrain runs off the screen's sides and the stage's foot. Fade it out
-   across the title band, so the title stays clear, and at the foot, so it
-   runs into the page. The poster gets the same mask so it matches the live
-   view exactly. */
+   across the title band, so the title stays clear. (At the foot it turns
+   into the page's colour in the shader, see FOOT_FADE in map-style.js.)
+   The poster gets the same mask so it matches the live view exactly. */
 .map-canvas,
 .map-poster img {
   -webkit-mask-image: linear-gradient(
     transparent calc(var(--title-band) * 100% - 4%),
-    #000 calc(var(--title-band) * 100% + 6%),
-    #000 88%,
-    transparent
+    #000 calc(var(--title-band) * 100% + 6%)
   );
   mask-image: linear-gradient(
     transparent calc(var(--title-band) * 100% - 4%),
-    #000 calc(var(--title-band) * 100% + 6%),
-    #000 88%,
-    transparent
+    #000 calc(var(--title-band) * 100% + 6%)
   );
 }
 

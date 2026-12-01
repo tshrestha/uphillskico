@@ -1,16 +1,16 @@
 {
   "source": "USGS 3DEP (3DEPElevation ImageServer), public domain",
   "crop": {
-    "west": -109.6010989010989,
-    "east": -103.7989010989011,
+    "west": -109.60308370044052,
+    "east": -102.79691629955947,
     "south": 35.2,
     "north": 42.7
   },
-  "width": 352,
-  "height": 455,
+  "width": 412,
+  "height": 454,
   "encoding": "whole metres; high byte in red, low byte in green",
-  "minElevation": 1184,
-  "maxElevation": 4159,
+  "minElevation": 1052,
+  "maxElevation": 4132,
   "centerLat": 38.95,
   "kmPerDegLon": 86.573,
   "kmPerDegLat": 110.57

@@ -22,6 +22,7 @@ import {
   LIGHT,
   EDGE,
   SKY_STOPS,
+  FOOT_FADE,
   VERTEX,
   FRAGMENT,
   hazeRange,
@@ -291,6 +292,7 @@ export async function createTerrainView({ controller, onLost }) {
     gl.uniform1fv(u["u_skyStop[0]"], SKY_STOPS);
     gl.uniform2fv(u.u_frame, frame);
     gl.uniform1f(u.u_canvasHeight, canvas.height);
+    gl.uniform1f(u.u_foot, FOOT_FADE);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, heightTexture);
     gl.uniform1i(u.u_heights, 0);
