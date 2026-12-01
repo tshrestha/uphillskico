@@ -43,7 +43,7 @@ export const POSTER_WIDTHS = {
 const TYPICAL_CSS_WIDTH = { wide: 1440, narrow: 400 };
 // Where each shape's stage typically sits in the hero (fractions of its
 // height), for the part of the sky gradient the terrain's edges fade into
-const TYPICAL_FRAME = { wide: [0.333, 1], narrow: [0.584, 1] };
+const TYPICAL_FRAME = { wide: [0.333, 1], narrow: [0.46, 1] };
 const THEMES = ["light", "dark"];
 const PORT = 4391;
 

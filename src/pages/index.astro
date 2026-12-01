@@ -208,10 +208,12 @@ const imageAlt =
             mapPlaces.map((place) => (
               <li
                 class="place"
+                data-slug={place.slug}
                 data-lat={place.lat}
                 data-lng={place.lng}
                 data-elev={place.elevation}
-                data-side={place.slug === "colorado-springs" ? "left" : null}
+                data-side-w={place.side.w}
+                data-side-n={place.side.n}
                 style={place.vars}
               >
                 {place.name}

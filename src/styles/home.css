@@ -434,9 +434,9 @@
   box-shadow: 0 0 0 2px var(--place-halo);
 }
 
-/* Colorado Springs is the southernmost city, so leftmost on screen: label
-   it on the left, clear of Denver's label */
-.place[data-side="left"] {
+/* Labels near the right edge, or beside a neighbour's label, sit on the
+   left of their dot (chosen per stage shape) */
+.place[data-side-w="left"] {
   flex-direction: row-reverse;
   transform: translate(calc(-100% + 4px), -50%);
 }
@@ -641,7 +641,7 @@
    STAGE_NARROW_QUERY in src/map-camera.js. */
 @media (max-aspect-ratio: 1/1) {
   .hero {
-    --stage-aspect: 1.3;
+    --stage-aspect: 1;
     --title-band: 0.15;
   }
 
@@ -651,7 +651,17 @@
     --y: var(--ny);
   }
 
-  /* Phones: in the map's foreground, beside the docked flag card */
+  .place[data-side-w="left"] {
+    flex-direction: row;
+    transform: translate(-4px, -50%);
+  }
+
+  .place[data-side-n="left"] {
+    flex-direction: row-reverse;
+    transform: translate(calc(-100% + 4px), -50%);
+  }
+
+  /* Phones: the map's lower-left corner, below the resorts */
   .map-compass {
     --squash: var(--squash-narrow);
     bottom: 10px;
@@ -716,9 +726,15 @@
   transition: transform 0.4s var(--ease-spring);
 }
 
-/* Phones: the card docks at the foot of the range, the dot marks the summit */
-.ridge-flag.is-docked::before {
-  display: none;
+/* Near the title band the card hangs below the pin instead */
+.ridge-flag.is-below::before {
+  top: 0;
+  bottom: auto;
+}
+
+.ridge-flag.is-below .flag-card {
+  top: 30px;
+  bottom: auto;
 }
 
 .flag-card.pop {

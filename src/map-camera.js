@@ -9,8 +9,6 @@ const DEG = Math.PI / 180;
 
 /** Tunable view settings. Changing any of them means re-capturing posters. */
 export const MAP_VIEW = {
-  // Vertical exaggeration, so 3 km of relief reads across a 400 km map
-  exaggeration: 12,
   // North–south stretch, so the resorts spread across the screen (north is
   // to the right); like the vertical exaggeration, a deliberate distortion
   stretchNS: 1.6,
@@ -18,6 +16,8 @@ export const MAP_VIEW = {
     // Desktop and tablet landscape
     wide: {
       aspect: 2.4,
+      // Vertical exaggeration, so 3 km of relief reads across a 400 km map
+      exaggeration: 12,
       fov: 26,
       pitch: 25,
       framedPitch: 40,
@@ -37,14 +37,16 @@ export const MAP_VIEW = {
     },
     // Phones and portrait screens
     narrow: {
-      aspect: 1.3,
+      aspect: 1.0,
+      // A phone's map is small, so its mountains stand taller
+      exaggeration: 18,
       fov: 30,
-      pitch: 50,
+      pitch: 46,
       framedPitch: 50,
       framedWidthKm: 46,
       framedShift: -0.2,
-      // The bottom keeps clear of the flag card docked at the stage's foot
-      content: { left: -0.92, right: 0.92, top: 0.4, bottom: -0.5 },
+      // The bottom keeps the lower-left corner clear for the compass
+      content: { left: -0.88, right: 0.88, top: 0.4, bottom: -0.6 },
       titleBand: 0.15,
     },
   },
@@ -69,18 +71,22 @@ export function poleFraction(rank, count) {
 }
 
 /**
- * World coordinates for the terrain described by terrain.json
+ * World coordinates for the terrain described by terrain.json, with the
+ * stage shape's vertical exaggeration
  * @param {object} terrain - src/assets/terrain/terrain.json
+ * @param {"wide"|"narrow"} [shapeName]
  */
-export function createWorld(terrain) {
+export function createWorld(terrain, shapeName = "wide") {
   const { crop, kmPerDegLon, minElevation, maxElevation } = terrain;
   // World km per degree of latitude, stretched north–south
   const kmPerDegLat = terrain.kmPerDegLat * MAP_VIEW.stretchNS;
   const lng0 = (crop.west + crop.east) / 2;
   const lat0 = (crop.south + crop.north) / 2;
-  const k = MAP_VIEW.exaggeration / 1000;
+  const { exaggeration } = MAP_VIEW.shapes[shapeName];
+  const k = exaggeration / 1000;
   return {
     terrain,
+    exaggeration,
     halfX: ((crop.east - crop.west) / 2) * kmPerDegLon,
     halfZ: ((crop.north - crop.south) / 2) * kmPerDegLat,
     top: (maxElevation - minElevation) * k,
@@ -356,6 +362,18 @@ export function heightAt(field, lat, lng) {
     }
   }
   return sum;
+}
+
+/**
+ * Which side of its dot a city's label goes, given the dot's position
+ * across the stage (0–1): the left near the right edge, the right near the
+ * left edge, and otherwise the city's own side. Colorado Springs sits just
+ * south of Denver, so its label goes on the left, clear of Denver's.
+ */
+export function labelSide(slug, x) {
+  if (x > 0.62) return "left";
+  if (x < 0.38) return "right";
+  return slug === "colorado-springs" ? "left" : "right";
 }
 
 /** Media query for the narrow stage shape; keep in step with home.css */

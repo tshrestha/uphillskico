@@ -4,7 +4,7 @@
 // then drives the camera and the pins' positions.
 
 import { getPassLabel, getRankTier, icon } from "./shared.js";
-import { STAGE_NARROW_QUERY } from "./map-camera.js";
+import { MAP_VIEW, STAGE_NARROW_QUERY } from "./map-camera.js";
 
 const reduceMotion = window.matchMedia(
   "(prefers-reduced-motion: reduce)",
@@ -20,10 +20,8 @@ const HIT_RADIUS = 36;
 const LIFT = 12;
 // Sideways travel (px) before a touch drag starts previewing resorts
 const SCRUB_START = 8;
-// The flag's pole length, and the gap below a card docked at the map's foot
-// (the pole matches .ridge-flag in home.css)
+// The flag's pole length (matches .ridge-flag in home.css)
 const FLAG_POLE = 30;
-const DOCK_GAP = 10;
 
 /**
  * Wire up the hero section
@@ -227,21 +225,15 @@ function createMap(stage, map, { onJump, onActivate }) {
     if (!active) return;
     const g = geometry(active);
     const px = g.x;
-    const py = g.y - g.pole - LIFT;
+    // Above the pin's head, or below its base when above would reach into
+    // the title band
+    const head = g.y - g.pole - LIFT;
+    const shape = narrow.matches ? "narrow" : "wide";
+    const band = MAP_VIEW.shapes[shape].titleBand * size.h;
+    const below = head - FLAG_POLE - card.offsetHeight < band;
     flag.style.setProperty("--fx", `${px}px`);
-    flag.style.setProperty("--fy", `${py}px`);
-
-    flag.classList.toggle("is-docked", narrow.matches);
-    if (narrow.matches) {
-      // Phones: park the card at the map's foot, below the resorts and
-      // cities, so it covers neither the title nor any pins
-      card.style.setProperty("--shift", `${size.w / 2 - px}px`);
-      card.style.setProperty(
-        "--lift",
-        `${size.h - DOCK_GAP - py + FLAG_POLE}px`,
-      );
-      return;
-    }
+    flag.style.setProperty("--fy", `${below ? g.y : head}px`);
+    flag.classList.toggle("is-below", below);
 
     // Keep the card inside the stage while the pole stays on the pin
     const half = card.offsetWidth / 2;

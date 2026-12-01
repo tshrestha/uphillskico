@@ -19,6 +19,7 @@ import {
   viewProjection,
   project,
   poleFraction,
+  labelSide,
 } from "../map-camera.js";
 import { EDGE, edgeInsideKm } from "../map-style.js";
 
@@ -101,22 +102,25 @@ export const mapResorts = resorts
   .sort((a, b) => a.lat - b.lat);
 
 // Where each pin stands in the opening view of both stage shapes, so the
-// prerendered markers line up with the poster and the 3D view
-const world = createWorld(terrain);
-// The opening view frames the resorts and cities (elevations rounded as the
-// browser reads them back from the markup, so both fit the same camera)
-const contentPoints = [
-  ...mapResorts.map((r) =>
-    world.toWorld(r.lat, r.lng, Math.round(r.elevation)),
-  ),
-  ...Object.values(places).map((p) =>
-    world.toWorld(p.lat, p.lng, Math.round(heightAt(field, p.lat, p.lng))),
-  ),
-];
-const views = {
-  w: viewProjection(overviewCamera(world, "wide", contentPoints)),
-  n: viewProjection(overviewCamera(world, "narrow", contentPoints)),
+// prerendered markers line up with the poster and the 3D view. Each shape
+// exaggerates heights differently, so each has its own world. The opening
+// view frames the resorts and cities (elevations rounded as the browser
+// reads them back from the markup, so both fit the same camera).
+const shapeView = (shape) => {
+  const world = createWorld(terrain, shape);
+  const points = [
+    ...mapResorts.map((r) =>
+      world.toWorld(r.lat, r.lng, Math.round(r.elevation)),
+    ),
+    ...Object.values(places).map((p) =>
+      world.toWorld(p.lat, p.lng, Math.round(heightAt(field, p.lat, p.lng))),
+    ),
+  ];
+  const matrix = viewProjection(overviewCamera(world, shape, points));
+  return (lat, lng, elevation) =>
+    project(matrix, world.toWorld(lat, lng, elevation));
 };
+const views = { w: shapeView("wide"), n: shapeView("narrow") };
 const pct = (n) => (n * 100).toFixed(2);
 
 /**
@@ -127,9 +131,8 @@ const pct = (n) => (n * 100).toFixed(2);
 export const mapPins = (() => {
   const count = resorts.length;
   const pins = mapResorts.map(({ resort, slug, lat, lng, elevation }) => {
-    const point = world.toWorld(lat, lng, elevation);
-    const wide = project(views.w, point);
-    const narrow = project(views.n, point);
+    const wide = views.w(lat, lng, elevation);
+    const narrow = views.n(lat, lng, elevation);
     const rank = resort.uphillPolicy?.rank ?? count;
     return {
       slug,
@@ -208,15 +211,15 @@ export const mapPoster = (() => {
  */
 export const mapPlaces = Object.entries(places).map(([slug, place]) => {
   const elevation = heightAt(field, place.lat, place.lng);
-  const point = world.toWorld(place.lat, place.lng, elevation);
-  const wide = project(views.w, point);
-  const narrow = project(views.n, point);
+  const wide = views.w(place.lat, place.lng, elevation);
+  const narrow = views.n(place.lat, place.lng, elevation);
   return {
     slug,
     name: place.name,
     lat: place.lat,
     lng: place.lng,
     elevation: Math.round(elevation),
+    side: { w: labelSide(slug, wide.x), n: labelSide(slug, narrow.x) },
     vars: {
       "--wx": pct(wide.x),
       "--wy": pct(wide.y),

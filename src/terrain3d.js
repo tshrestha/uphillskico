@@ -15,6 +15,7 @@ import {
   lerpCamera,
   easeInOut,
   zoomOf,
+  labelSide,
 } from "./map-camera.js";
 import {
   CONTOUR_METRES,
@@ -120,6 +121,7 @@ export async function createTerrainView({ controller, onLost }) {
   // City labels, positioned like pins but not interactive
   const places = [...map.querySelectorAll(".place")].map((el) => ({
     el,
+    slug: el.dataset.slug,
     lat: Number(el.dataset.lat),
     lng: Number(el.dataset.lng),
     elevation: Number(el.dataset.elev),
@@ -134,8 +136,10 @@ export async function createTerrainView({ controller, onLost }) {
   });
   if (!gl) return null;
 
-  const world = createWorld(terrain);
   const narrow = window.matchMedia(STAGE_NARROW_QUERY);
+  const shapeName = () => (narrow.matches ? "narrow" : "wide");
+  // Each stage shape exaggerates heights differently
+  let world = createWorld(terrain, shapeName());
   const heights = await loadHeights(
     heightmapUrl,
     terrain.width,
@@ -197,12 +201,10 @@ export async function createTerrainView({ controller, onLost }) {
   readColors();
 
   /* ---- Camera ---- */
-  const shapeName = () => (narrow.matches ? "narrow" : "wide");
   // The opening view frames every resort and city
-  const contentPoints = [...pins, ...places].map((p) =>
-    world.toWorld(p.lat, p.lng, p.elevation),
-  );
-  let overview = overviewCamera(world, shapeName(), contentPoints);
+  const pointsIn = (w) =>
+    [...pins, ...places].map((p) => w.toWorld(p.lat, p.lng, p.elevation));
+  let overview = overviewCamera(world, shapeName(), pointsIn(world));
   let cam = overview;
   let framed = null;
   let glide = null;
@@ -312,7 +314,7 @@ export async function createTerrainView({ controller, onLost }) {
     gl.uniform2f(u.u_half, world.halfX, world.halfZ);
     gl.uniform3f(u.u_edge, EDGE.fade, EDGE.corner, EDGE.wobble);
     gl.uniform3fv(u.u_light, LIGHT);
-    gl.uniform1f(u.u_exaggeration, MAP_VIEW.exaggeration);
+    gl.uniform1f(u.u_exaggeration, world.exaggeration);
     gl.uniform1f(u.u_min, terrain.minElevation);
     gl.uniform1f(u.u_range, terrain.maxElevation - terrain.minElevation);
     gl.uniform1f(u.u_interval, CONTOUR_METRES);
@@ -331,6 +333,10 @@ export async function createTerrainView({ controller, onLost }) {
         world.toWorld(place.lat, place.lng, place.elevation),
       );
       place.el.style.setProperty("--x", (p.x * 100).toFixed(3));
+      // Both attributes: only the current shape's one applies
+      const side = labelSide(place.slug, p.x);
+      place.el.dataset.sideW = side;
+      place.el.dataset.sideN = side;
       place.el.style.setProperty("--y", (p.y * 100).toFixed(3));
       place.el.classList.toggle(
         "is-out",
@@ -374,7 +380,8 @@ export async function createTerrainView({ controller, onLost }) {
     requestRender();
   });
   const onShape = () => {
-    overview = overviewCamera(world, shapeName(), contentPoints);
+    world = createWorld(terrain, shapeName());
+    overview = overviewCamera(world, shapeName(), pointsIn(world));
     glide = null;
     cam = destination();
     requestRender();
@@ -463,11 +470,14 @@ export async function createTerrainView({ controller, onLost }) {
      */
     capture(shape, width, lineScale, frame) {
       const height = Math.round(width / MAP_VIEW.shapes[shape].aspect);
-      const camera = overviewCamera(world, shape, contentPoints);
+      const live = world;
+      world = createWorld(terrain, shape);
+      const camera = overviewCamera(world, shape, pointsIn(world));
       canvas.width = width;
       canvas.height = height;
       draw(viewProjection(camera), camera, 1, lineScale, frame, null);
       const url = canvas.toDataURL("image/png");
+      world = live;
       resize();
       render();
       return url;

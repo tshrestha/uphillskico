@@ -42,7 +42,7 @@ The map SHALL show a compass marking north (to the right) and west (into the map
 
 #### Scenario: Phone
 - **WHEN** the home page shows the whole map on a narrow screen
-- **THEN** the compass sits in the map's foreground, beside the docked flag card, without covering it
+- **THEN** the compass sits in the map's lower-left corner, clear of the pins and city labels
 
 #### Scenario: Without JavaScript
 - **WHEN** the home page is loaded with JavaScript disabled
@@ -53,7 +53,7 @@ The map SHALL label Denver, Boulder and Colorado Springs at their real locations
 
 #### Scenario: Whole map in view
 - **WHEN** the home page shows the whole map, on desktop or a phone
-- **THEN** Denver, Boulder and Colorado Springs are labelled where they stand, and no label overlaps another
+- **THEN** Denver, Boulder and Colorado Springs are labelled where they stand, and no label overlaps another or runs off the screen
 
 #### Scenario: Zoomed in
 - **WHEN** a resort is framed and a city lies outside the framed view
@@ -120,6 +120,10 @@ With a fine pointer, moving over the map SHALL preview the pin nearest the point
 #### Scenario: Pointer between two pins
 - **WHEN** the pointer is between two pins
 - **THEN** the pin nearer to the pointer on screen is previewed
+
+#### Scenario: Flag card near the title
+- **WHEN** a resort near the top of the map is previewed, on desktop or a phone
+- **THEN** its flag card hangs below the pin instead of covering the title
 
 #### Scenario: Flag card above every pin
 - **WHEN** a resort is previewed and its flag card overlaps other pins
