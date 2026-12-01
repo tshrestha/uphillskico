@@ -969,6 +969,66 @@ p {
   transform: translateY(-3px);
 }
 
+/* Site credit: Denver's flag between hairlines, then the maker's line */
+.footer-inner .footer-credit {
+  margin: 1.75rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.credit-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.55rem;
+}
+
+.credit-mark::before,
+.credit-mark::after {
+  content: "";
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+/* 4:7, like the flag. The outline keeps its dark blue edge visible on the
+   navy footer. */
+.credit-flag {
+  display: block;
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 2px;
+  outline: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.footer-credit a {
+  color: #eef2ff;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+  text-underline-offset: 4px;
+}
+
+.footer-credit a:hover,
+.footer-credit a:focus-visible {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+
+/* The flag rises with the link. Gated on the preference itself because the
+   global reduced-motion rule only shortens transitions, which would still
+   make the flag jump. */
+@media (prefers-reduced-motion: no-preference) {
+  .credit-flag {
+    transition: transform 0.3s var(--ease-spring);
+  }
+
+  .footer-credit:has(a:hover, a:focus-visible) .credit-flag {
+    transform: translateY(-2px);
+  }
+}
+
 .noscript-note {
   max-width: 40rem;
   margin: 1.5rem auto;

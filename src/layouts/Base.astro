@@ -5,6 +5,7 @@
 import "../styles/site.css";
 import Sprite from "../components/Sprite.astro";
 import Icon from "../components/Icon.astro";
+import DenverFlag from "../components/DenverFlag.astro";
 import { SITE, canonicalUrl } from "../data/pages.js";
 
 /**
@@ -233,6 +234,21 @@ const criticalCss = `
             <Icon name="arrow-up" />
           </a>
         </nav>
+        {/*
+          Site credit. The link keeps the referrer (no "noreferrer") so the
+          business sees visits from the guide; the site's referrer policy only
+          sends the origin.
+        */}
+        <p class="footer-credit">
+          <span class="credit-mark" aria-hidden="true">
+            <DenverFlag />
+          </span>
+          Built at 5,280&nbsp;ft by
+          <a href="https://elevationcode.works" target="_blank" rel="noopener">
+            Elevation Code Works
+            <span class="visually-hidden">(opens in a new tab)</span>
+          </a>
+        </p>
       </div>
     </footer>
 
