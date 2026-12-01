@@ -9,8 +9,18 @@ import { Image } from "astro:assets";
 import { getMapImage, THUMB } from "../data/trailmap-images.js";
 import { SITE } from "../data/pages.js";
 import { mapPins, mapPlaces, mapPoster } from "../data/map-data.js";
+import { MAP_VIEW } from "../map-camera.js";
 
 const resortCount = resorts.length;
+
+// The compass is drawn as the ground seen from the map's camera: flattened
+// by its pitch, which differs between the two stage shapes
+const squash = (shape) =>
+  Math.sin((MAP_VIEW.shapes[shape].pitch * Math.PI) / 180).toFixed(3);
+const compassStyle = {
+  "--squash-wide": squash("wide"),
+  "--squash-narrow": squash("narrow"),
+};
 const passCount = (pass) => resorts.filter((r) => r.pass === pass).length;
 const accessCount = (value) =>
   resorts.filter((r) => r.uphillPolicy?.operationalHoursAccess === value)
@@ -240,6 +250,20 @@ const imageAlt =
             <svg class="i" aria-hidden="true"><use href="#i-arrow-down" /></svg>
           </a>
         </div>
+      </div>
+      <div class="map-compass" aria-hidden="true" style={compassStyle}>
+        <svg viewBox="-38 -30 76 60" focusable="false">
+          <g class="compass-plane">
+            <ellipse class="compass-ring" rx="20" ry="20"></ellipse>
+            <path class="compass-ticks" d="M0 -20v5M0 20v-5"></path>
+            <path class="compass-needle-s" d="M0 -4L-17 0L0 4Z"></path>
+            <path class="compass-needle-n" d="M0 -4L18 0L0 4Z"></path>
+          </g>
+          <text class="compass-n" x="29" y="0">N</text>
+          <text class="compass-s" x="-28" y="0">S</text>
+          <text class="compass-w" x="0" y="0">W</text>
+          <text class="compass-e" x="0" y="0">E</text>
+        </svg>
       </div>
     </div>
   </section>

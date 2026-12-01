@@ -32,6 +32,21 @@ The map SHALL have no hard edge. Its terrain SHALL fade out towards its edges in
 - **WHEN** a visitor scrolls past the hero
 - **THEN** the hero's sky fades into the page's background colour, with no visible line between them
 
+### Requirement: A compass shows the map's orientation
+The map SHALL show a compass marking north (to the right) and west (into the map), drawn flat on the ground as the camera sees it. It SHALL be in the served HTML, SHALL NOT be interactive, and SHALL NOT cover the title, the pins or the flag card in the whole-map view, on desktop or a phone.
+
+#### Scenario: Desktop
+- **WHEN** the home page shows the whole map on a wide screen
+- **THEN** a compass sits in the map's lower-left corner, with N pointing right
+
+#### Scenario: Phone
+- **WHEN** the home page shows the whole map on a narrow screen
+- **THEN** the compass sits just below the map, beside the docked flag card, without covering it
+
+#### Scenario: Without JavaScript
+- **WHEN** the home page is loaded with JavaScript disabled
+- **THEN** the compass shows with the poster
+
 ### Requirement: Cities are labelled for orientation
 The map SHALL label Denver, Boulder and Colorado Springs at their real locations, each recorded with its USGS GNIS identifier. City labels SHALL NOT be previewed or selected, SHALL NOT be tab stops, SHALL follow the camera like the pins, and SHALL NOT overlap one another in the whole-map view.
 

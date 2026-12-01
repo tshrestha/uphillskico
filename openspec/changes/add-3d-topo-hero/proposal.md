@@ -9,6 +9,7 @@ The home page hero draws each resort as a stylised mountain whose height is its 
 - Replace the hero's SVG mountain range with an interactive 3D topographic map of Colorado's mountains, drawn with WebGL from real elevation data (USGS 3DEP) and shaded with contour lines.
   - The map covers the mountains and the Front Range cities of Denver, Boulder and Colorado Springs, which are labelled for orientation. City locations come from USGS GNIS.
   - The map has no hard edge: its terrain fades into the sky at the edges, and the hero fades into the page below.
+  - A compass shows the orientation: north to the right, west into the map.
   - The camera sits in the east looking west, so south to north runs left to right across the hero.
 - Each resort is a pin at its real location. The pin's height shows its uphill rank, so taller still means better access.
 - Add resort locations as a separate data file, `src/data/resort-locations.json`, keyed by resort slug. Each entry has a latitude, a longitude and the ID of its public source: an OpenStreetMap ski area, or a USGS GNIS feature where OpenStreetMap has none.

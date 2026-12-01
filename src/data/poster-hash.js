@@ -16,9 +16,11 @@ import { MAP_VIEW } from "../map-camera.js";
  */
 export function posterHash(root = process.cwd()) {
   const read = (path, encoding) => readFileSync(resolve(root, path), encoding);
-  // The map palette, in all three theme blocks
+  // The map palette and the sky it fades into, in all three theme blocks
   const palette = [
-    ...read("src/styles/site.css", "utf8").matchAll(/--map-[a-z]+:\s*[^;]+;/g),
+    ...read("src/styles/site.css", "utf8").matchAll(
+      /--(?:map-[a-z]+|sky-\d|bg):\s*[^;]+;/g,
+    ),
   ].map((m) => m[0].replace(/\s+/g, " "));
   return createHash("sha256")
     .update(JSON.stringify(MAP_VIEW))

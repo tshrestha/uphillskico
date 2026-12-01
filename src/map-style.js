@@ -1,28 +1,35 @@
-// How the hero map's terrain looks: shaders, light, contour spacing, haze,
-// the soft edge it fades out at, and the mesh built from the heightmap.
-// Everything here decides the rendered pixels, so the committed posters
-// depend on it: changing this file (or MAP_VIEW, the terrain or the --map-*
+// How the hero map's terrain looks: shaders, light, contour spacing, how it
+// fades into the sky, and the mesh built from the heightmap. Everything here
+// decides the rendered pixels, so the committed posters depend on it:
+// changing this file (or MAP_VIEW, the terrain or the --map-*/--sky-*
 // palette) means re-running `npm run poster`, which the build enforces.
 // Pure: no DOM.
 
 /** Minor contour interval in metres; index lines every 5th */
 export const CONTOUR_METRES = 200;
 
-/** Direction towards the light: the south-west and above, so slopes facing
- * the viewer still read */
+/** Direction towards the light: low in the south-west, so slopes cast
+ * strong shading and the relief reads */
 export const LIGHT = (() => {
-  const v = [-0.5, 0.78, 0.38];
+  const v = [-0.62, 0.52, 0.58];
   const l = Math.hypot(...v);
   return v.map((n) => n / l);
 })();
 
 /**
- * The terrain has no hard edge: it fades out towards the crop's rounded
- * outline, over `fade` km, with a noisy wobble of up to `wobble` km so the
- * edge doesn't read as a rectangle. Everything at least fade + wobble inside
- * is fully drawn (the build checks every resort and city is).
+ * The terrain has no hard edge: towards the crop's rounded outline it takes
+ * on the colour of the sky behind it and fades out, over `fade` km, with a
+ * slow wobble of up to `wobble` km so the edge doesn't read as a rectangle.
+ * Everything at least fade + wobble inside is fully drawn (the build checks
+ * every resort and city is).
  */
-export const EDGE = { fade: 28, corner: 70, wobble: 10 };
+export const EDGE = { fade: 34, corner: 80, wobble: 6 };
+
+/**
+ * The hero's sky gradient stops (fractions of the hero's height), matching
+ * .hero's background in home.css. The terrain fades into these colours.
+ */
+export const SKY_STOPS = [0, 0.38, 0.68, 0.86, 1];
 
 /**
  * How far (km) a world point lies inside the terrain's rounded outline
@@ -48,14 +55,11 @@ export const detailFor = (zoom) => Math.min(1, Math.max(0, (zoom - 2) / 4));
 
 export const VERTEX = `#version 300 es
 layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_normal;
 uniform mat4 u_vp;
 out vec3 v_pos;
-out vec3 v_normal;
 out float v_depth;
 void main() {
   v_pos = a_pos;
-  v_normal = a_normal;
   vec4 clip = u_vp * vec4(a_pos, 1.0);
   v_depth = clip.w;
   gl_Position = clip;
@@ -64,12 +68,17 @@ void main() {
 export const FRAGMENT = `#version 300 es
 precision highp float;
 in vec3 v_pos;
-in vec3 v_normal;
 in float v_depth;
+uniform highp sampler2D u_heights; // metres above the lowest point, R32F
+uniform ivec2 u_size; // heightmap size, pixels
+uniform vec2 u_texelKm; // one heightmap pixel, km (east, south)
 uniform vec3 u_low;
 uniform vec3 u_high;
 uniform vec3 u_shade;
-uniform vec3 u_hazeColor;
+uniform vec3 u_sky[5]; // the hero's sky gradient, top to bottom
+uniform float u_skyStop[5];
+uniform vec2 u_frame; // the canvas's top and bottom, as fractions of the hero
+uniform float u_canvasHeight; // device pixels
 uniform vec2 u_hazeRange;
 uniform vec4 u_contour;
 uniform vec4 u_index;
@@ -78,13 +87,47 @@ uniform vec3 u_glow; // pointer x, y in device px, and radius (0 = off)
 uniform vec3 u_light;
 uniform vec2 u_half; // the terrain's half width and depth, km
 uniform vec3 u_edge; // edge fade, corner radius and wobble, km
-uniform float u_toMetres; // world height to metres above the lowest point
+uniform float u_exaggeration;
 uniform float u_min;
 uniform float u_range;
 uniform float u_interval;
 uniform float u_detail; // 0 overview, 1 framed: fades in finer contours
 uniform float u_lineScale; // device pixels per CSS pixel, so lines keep their width
 out vec4 o;
+
+// Cubic B-spline weights (and their slopes) for the 4 samples around t
+vec4 splineWeights(float t) {
+  float t2 = t * t;
+  float t3 = t2 * t;
+  float u = 1.0 - t;
+  return vec4(u * u * u, 3.0 * t3 - 6.0 * t2 + 4.0, -3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0, t3) / 6.0;
+}
+vec4 splineSlopes(float t) {
+  float t2 = t * t;
+  float u = 1.0 - t;
+  return vec4(-3.0 * u * u, 9.0 * t2 - 12.0 * t, -9.0 * t2 + 6.0 * t + 3.0, 3.0 * t2) / 6.0;
+}
+
+// Smooth height (metres above the lowest point) and its slope per heightmap
+// pixel, so contours are smooth curves rather than following mesh triangles
+vec3 terrainAt(vec2 xz) {
+  vec2 texel = (xz + u_half) / (2.0 * u_half) * vec2(u_size) - 0.5;
+  vec2 base = floor(texel);
+  vec2 f = texel - base;
+  vec4 wx = splineWeights(f.x);
+  vec4 wy = splineWeights(f.y);
+  vec4 dx = splineSlopes(f.x);
+  vec4 dy = splineSlopes(f.y);
+  vec3 sum = vec3(0.0);
+  for (int j = 0; j < 4; j++) {
+    for (int i = 0; i < 4; i++) {
+      ivec2 p = clamp(ivec2(base) + ivec2(i - 1, j - 1), ivec2(0), u_size - 1);
+      float h = texelFetch(u_heights, p, 0).r;
+      sum += h * vec3(wx[i] * wy[j], dx[i] * wy[j], wx[i] * dy[j]);
+    }
+  }
+  return sum;
+}
 
 // Anti-aliased contour lines, fading out where they crowd into moire
 // (widths and crowding in CSS pixels, whatever the screen's density)
@@ -94,10 +137,10 @@ float contour(float metres, float interval, float width) {
   float d = abs(fract(f - 0.5) - 0.5) / max(w, 1e-5);
   float hw = width * u_lineScale;
   float line = 1.0 - smoothstep(hw - 0.5, hw + 0.5, d);
-  return line * (1.0 - smoothstep(0.18, 0.42, w * u_lineScale));
+  return line * (1.0 - smoothstep(0.12, 0.3, w * u_lineScale));
 }
 
-// Smooth value noise, for the wobble in the terrain's soft edge
+// Smooth value noise, for the slow wobble in the terrain's soft edge
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -117,23 +160,40 @@ float insideEdge(vec2 p) {
   return u_edge.y - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
 }
 
-void main() {
-  float wobble = noise(v_pos.xz / 45.0) * 0.65 + noise(v_pos.xz / 13.0 + 7.3) * 0.35;
-  float alpha = smoothstep(0.0, u_edge.x, insideEdge(v_pos.xz) - wobble * u_edge.z);
-  if (alpha < 0.01) discard;
+// The sky behind this pixel: the hero's gradient at its height
+vec3 skyBehind() {
+  float y = 1.0 - gl_FragCoord.y / u_canvasHeight;
+  float t = mix(u_frame.x, u_frame.y, y);
+  vec3 c = u_sky[0];
+  for (int i = 1; i < 5; i++) {
+    c = mix(c, u_sky[i], clamp((t - u_skyStop[i - 1]) / (u_skyStop[i] - u_skyStop[i - 1]), 0.0, 1.0));
+  }
+  return c;
+}
 
-  float above = v_pos.y * u_toMetres;
+void main() {
+  float inside = insideEdge(v_pos.xz) - noise(v_pos.xz / 60.0) * u_edge.z;
+  float edge = smoothstep(0.0, u_edge.x, inside);
+  if (edge < 0.004) discard;
+
+  vec3 terrain = terrainAt(v_pos.xz);
+  float above = terrain.x;
+  // Lighting from the smooth surface: slope in world units, exaggerated
+  vec2 slope = terrain.yz / u_texelKm * u_exaggeration / 1000.0;
+  vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
+  float light = max(dot(normal, u_light), 0.0);
+
   float t = clamp(above / u_range, 0.0, 1.0);
-  float light = max(dot(normalize(v_normal), u_light), 0.0);
-  vec3 base = mix(u_low, u_high, smoothstep(0.12, 0.95, t));
-  vec3 col = mix(u_shade, base, 0.32 + 0.68 * light);
+  // Valleys in the low colour, high ground whitening into snow
+  vec3 base = mix(u_low, u_high, smoothstep(0.1, 0.78, t));
+  vec3 col = mix(u_shade, base, min(1.0, 0.24 + 0.9 * light));
 
   // Whole-metre heights can sit exactly on a level across flat ground;
   // the half metre keeps those areas from filling with line colour
   float metres = above + u_min + 0.5;
-  float minor = contour(metres, u_interval, 0.55) * u_contour.a;
-  float fine = contour(metres, u_interval * 0.5, 0.5) * u_contour.a * 0.8 * u_detail;
-  float major = contour(metres, u_interval * 5.0, 0.95) * u_index.a;
+  float minor = contour(metres, u_interval, 0.4) * u_contour.a;
+  float fine = contour(metres, u_interval * 0.5, 0.35) * u_contour.a * 0.7 * u_detail;
+  float major = contour(metres, u_interval * 5.0, 0.7) * u_index.a;
   float a = max(max(minor, fine), major);
   vec3 lineCol = major >= max(minor, fine) ? u_index.rgb : u_contour.rgb;
 
@@ -141,58 +201,71 @@ void main() {
   if (u_glow.z > 0.0) {
     float g = 1.0 - smoothstep(0.0, u_glow.z, distance(gl_FragCoord.xy, u_glow.xy));
     lineCol = mix(lineCol, u_glowColor, g);
-    a = min(1.0, a * (1.0 + 2.0 * g));
+    a = min(1.0, a * (1.0 + 2.5 * g));
   }
   col = mix(col, lineCol, a);
-  col = mix(col, u_hazeColor, smoothstep(u_hazeRange.x, u_hazeRange.y, v_depth) * 0.55);
+
+  // Into the sky: distance haze, then towards the edge the terrain takes on
+  // the sky's colour before it turns transparent, so no seam shows
+  vec3 sky = skyBehind();
+  col = mix(col, sky, smoothstep(u_hazeRange.x, u_hazeRange.y, v_depth) * 0.6);
+  col = mix(sky, col, smoothstep(0.15, 1.0, edge));
+  float alpha = smoothstep(0.0, 0.45, edge);
   // Premultiplied, as the canvas composites it over the sky
   o = vec4(col * alpha, alpha);
 }`;
 
-/** Terrain grid (every `step`th heightmap sample) with smooth normals */
-export function buildMesh(heights, terrain, world, step) {
+/**
+ * Smooth the heightmap the way the shader's B-spline does at sample points,
+ * so the mesh's vertices sit on the same smooth surface
+ * @param {Float32Array} heights - Metres, row by row
+ * @param {number} W
+ * @param {number} H
+ */
+export function smoothHeights(heights, W, H) {
+  const pass = (src, horizontal) => {
+    const out = new Float32Array(src.length);
+    for (let r = 0; r < H; r++) {
+      for (let c = 0; c < W; c++) {
+        const at = (dc, dr) =>
+          src[
+            Math.min(H - 1, Math.max(0, r + dr)) * W +
+              Math.min(W - 1, Math.max(0, c + dc))
+          ];
+        out[r * W + c] = horizontal
+          ? (at(-1, 0) + 4 * at(0, 0) + at(1, 0)) / 6
+          : (at(0, -1) + 4 * at(0, 0) + at(0, 1)) / 6;
+      }
+    }
+    return out;
+  };
+  return pass(pass(heights, true), false);
+}
+
+/** Terrain grid, one vertex per heightmap pixel, on the smoothed surface */
+export function buildMesh(heights, terrain, world) {
   const { width: W, height: H, crop } = terrain;
-  const cols = Math.floor((W - 1) / step) + 1;
-  const rows = Math.floor((H - 1) / step) + 1;
+  const smooth = smoothHeights(heights, W, H);
   const lngAt = (c) => crop.west + ((c + 0.5) / W) * (crop.east - crop.west);
   const latAt = (r) => crop.north - ((r + 0.5) / H) * (crop.north - crop.south);
 
-  const positions = new Float32Array(cols * rows * 3);
-  const normals = new Float32Array(cols * rows * 3);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const sr = Math.min(H - 1, r * step);
-      const sc = Math.min(W - 1, c * step);
-      const p = world.toWorld(latAt(sr), lngAt(sc), heights[sr * W + sc]);
-      positions.set(p, (r * cols + c) * 3);
+  const positions = new Float32Array(W * H * 3);
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      positions.set(
+        world.toWorld(latAt(r), lngAt(c), smooth[r * W + c]),
+        (r * W + c) * 3,
+      );
     }
   }
-  const y = (r, c) =>
-    positions[
-      (Math.max(0, Math.min(rows - 1, r)) * cols +
-        Math.max(0, Math.min(cols - 1, c))) *
-        3 +
-        1
-    ];
-  const dx = positions[3] - positions[0];
-  const dz = positions[cols * 3 + 2] - positions[2];
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const gx = (y(r, c + 1) - y(r, c - 1)) / (2 * dx);
-      const gz = (y(r + 1, c) - y(r - 1, c)) / (2 * dz);
-      const l = Math.hypot(gx, 1, gz);
-      normals.set([-gx / l, 1 / l, -gz / l], (r * cols + c) * 3);
-    }
-  }
-
-  const indices = new Uint32Array((cols - 1) * (rows - 1) * 6);
+  const indices = new Uint32Array((W - 1) * (H - 1) * 6);
   let k = 0;
-  for (let r = 0; r < rows - 1; r++) {
-    for (let c = 0; c < cols - 1; c++) {
-      const i = r * cols + c;
-      indices.set([i, i + cols, i + 1, i + 1, i + cols, i + cols + 1], k);
+  for (let r = 0; r < H - 1; r++) {
+    for (let c = 0; c < W - 1; c++) {
+      const i = r * W + c;
+      indices.set([i, i + W, i + 1, i + 1, i + W, i + W + 1], k);
       k += 6;
     }
   }
-  return { positions, normals, indices };
+  return { positions, indices };
 }

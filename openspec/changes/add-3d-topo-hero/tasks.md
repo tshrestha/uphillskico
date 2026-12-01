@@ -186,3 +186,10 @@
   - every pin head stays below the title band in both shapes
   - A-Basin's neighbours stay at least 40 px apart when framed at 400 px
   - the posters are re-captured and the build passes
+
+## 11. Owner feedback from the second review
+
+- [x] 11.1 Make the blend seamless: fade the terrain's colour into the hero's sky gradient behind it before its opacity, drop the small-scale edge noise, and fade distance haze into the same sky. Verify in screenshots, in both themes on desktop and a phone, that the edges melt into the sky with no pale or dark fringe. Verify poster and live view still match (mean difference ≤ 2 grey levels at the device's own pixel density).
+- [x] 11.2 Add a compass (N right, W into the map), flattened to the camera's pitch: in the stage's lower-left on desktop, and below the map beside the docked flag card on phones. Verify it's in the HTML without JavaScript, and covers none of the title, the pins or the flag card in either shape.
+- [x] 11.3 Make the mountains more perceptible: 12× exaggeration, a lower and stronger light, and peaks whitening into snow. Verify the camera checks (pin heads below the title band, A-Basin's neighbours ≥ 40 px apart) and the behaviour and camera suites still pass.
+- [x] 11.4 Improve contour quality: sample heights per pixel with a cubic B-spline from a float texture, and draw finer lines. Verify in 2× crops that contours are smooth curves with no zig-zag, and that glides hold 60 fps on a GPU at a 2× desktop canvas.

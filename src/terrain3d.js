@@ -20,6 +20,7 @@ import {
   CONTOUR_METRES,
   LIGHT,
   EDGE,
+  SKY_STOPS,
   VERTEX,
   FRAGMENT,
   hazeRange,
@@ -140,10 +141,35 @@ export async function createTerrainView({ controller, onLost }) {
     terrain.width,
     terrain.height,
   );
-  // Always the full mesh, so the live view matches the posters captured
-  // from it (256 × 289 samples is light work even for phones)
-  const mesh = buildMesh(heights, terrain, world, 1);
+  // The full grid, on the same smoothed surface the shader samples, so the
+  // live view matches the posters captured from it
+  const mesh = buildMesh(heights, terrain, world);
   const { program, uniforms: u } = compile(gl);
+
+  // Heights as a float texture: the shader samples it smoothly per pixel
+  // for contours and lighting (texelFetch, so no float filtering is needed)
+  const above = new Float32Array(heights.length);
+  for (let i = 0; i < heights.length; i++) {
+    above[i] = heights[i] - terrain.minElevation;
+  }
+  const heightTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, heightTexture);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.R32F,
+    terrain.width,
+    terrain.height,
+    0,
+    gl.RED,
+    gl.FLOAT,
+    above,
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -154,7 +180,6 @@ export async function createTerrainView({ controller, onLost }) {
     gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
   };
   attribute(0, mesh.positions, 3);
-  attribute(1, mesh.normals, 3);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
   gl.bindVertexArray(null);
@@ -170,7 +195,9 @@ export async function createTerrainView({ controller, onLost }) {
       low: get("--map-low", "#b8c8f5"),
       high: get("--map-high", "#ffffff"),
       shade: get("--map-shade", "#3049c4"),
-      haze: get("--map-haze", "#c0d3ff"),
+      sky: ["--sky-1", "--sky-2", "--sky-3", "--sky-4", "--bg"].map((name) =>
+        get(name, "#5f8cff").slice(0, 3),
+      ),
       contour: get("--map-contour", "rgba(16, 40, 170, 0.28)"),
       index: get("--map-index", "rgba(16, 40, 170, 0.55)"),
       glow: get("--map-glow", "#ffc22e"),
@@ -192,12 +219,21 @@ export async function createTerrainView({ controller, onLost }) {
 
   /* ---- Sizing ---- */
   let size = { w: 0, h: 0, dpr: 1 };
+  // Where the canvas sits in the hero (fractions of its height), so the
+  // terrain can fade into the exact part of the sky gradient behind it
+  let frameInHero = [0.36, 1];
   function resize() {
     const w = stage.clientWidth;
     const h = stage.clientHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (w * h * dpr * dpr > MAX_PIXELS) dpr = Math.sqrt(MAX_PIXELS / (w * h));
     size = { w, h, dpr };
+    const heroRect = hero.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    frameInHero = [
+      (stageRect.top - heroRect.top) / heroRect.height,
+      (stageRect.bottom - heroRect.top) / heroRect.height,
+    ];
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round(h * dpr));
   }
@@ -231,14 +267,21 @@ export async function createTerrainView({ controller, onLost }) {
 
     const vp = viewProjection(cam);
     const zoom = zoomOf(cam, overview);
-    draw(vp, cam, zoom, size.dpr, glow && { ...glow, height: size.h });
+    draw(
+      vp,
+      cam,
+      zoom,
+      size.dpr,
+      frameInHero,
+      glow && { ...glow, height: size.h },
+    );
     placePins(vp, zoom);
     placePlaces(vp);
     if (moving) requestRender();
   }
 
   // One frame of terrain into the canvas at its current size
-  function draw(vp, camera, zoom, lineScale, glowAt) {
+  function draw(vp, camera, zoom, lineScale, frame, glowAt) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -247,7 +290,19 @@ export async function createTerrainView({ controller, onLost }) {
     gl.uniform3fv(u.u_low, colors.low.slice(0, 3));
     gl.uniform3fv(u.u_high, colors.high.slice(0, 3));
     gl.uniform3fv(u.u_shade, colors.shade.slice(0, 3));
-    gl.uniform3fv(u.u_hazeColor, colors.haze.slice(0, 3));
+    gl.uniform3fv(u["u_sky[0]"], colors.sky.flat());
+    gl.uniform1fv(u["u_skyStop[0]"], SKY_STOPS);
+    gl.uniform2fv(u.u_frame, frame);
+    gl.uniform1f(u.u_canvasHeight, canvas.height);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, heightTexture);
+    gl.uniform1i(u.u_heights, 0);
+    gl.uniform2i(u.u_size, terrain.width, terrain.height);
+    gl.uniform2f(
+      u.u_texelKm,
+      (2 * world.halfX) / terrain.width,
+      (2 * world.halfZ) / terrain.height,
+    );
     gl.uniform2fv(u.u_hazeRange, hazeRange(camera.distance));
     gl.uniform4fv(u.u_contour, colors.contour);
     gl.uniform4fv(u.u_index, colors.index);
@@ -262,7 +317,7 @@ export async function createTerrainView({ controller, onLost }) {
     gl.uniform2f(u.u_half, world.halfX, world.halfZ);
     gl.uniform3f(u.u_edge, EDGE.fade, EDGE.corner, EDGE.wobble);
     gl.uniform3fv(u.u_light, LIGHT);
-    gl.uniform1f(u.u_toMetres, 1000 / MAP_VIEW.exaggeration);
+    gl.uniform1f(u.u_exaggeration, MAP_VIEW.exaggeration);
     gl.uniform1f(u.u_min, terrain.minElevation);
     gl.uniform1f(u.u_range, terrain.maxElevation - terrain.minElevation);
     gl.uniform1f(u.u_interval, CONTOUR_METRES);
@@ -408,13 +463,15 @@ export async function createTerrainView({ controller, onLost }) {
      * @param {number} width - Pixels
      * @param {number} lineScale - Pixels per CSS pixel at the width the
      *   poster is meant to be shown, so its lines match the live view
+     * @param {[number, number]} frame - Where the stage typically sits in
+     *   the hero (fractions of its height), for the sky the edges fade into
      */
-    capture(shape, width, lineScale) {
+    capture(shape, width, lineScale, frame) {
       const height = Math.round(width / MAP_VIEW.shapes[shape].aspect);
       const camera = overviewCamera(world, shape);
       canvas.width = width;
       canvas.height = height;
-      draw(viewProjection(camera), camera, 1, lineScale, null);
+      draw(viewProjection(camera), camera, 1, lineScale, frame, null);
       const url = canvas.toDataURL("image/png");
       resize();
       render();

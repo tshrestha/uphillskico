@@ -41,6 +41,9 @@ export const POSTER_WIDTHS = {
 // The CSS width each shape's stage is typically shown at, so each poster
 // width is drawn with the line thickness a screen of that density gets
 const TYPICAL_CSS_WIDTH = { wide: 1380, narrow: 400 };
+// Where each shape's stage typically sits in the hero (fractions of its
+// height), for the part of the sky gradient the terrain's edges fade into
+const TYPICAL_FRAME = { wide: [0.36, 1], narrow: [0.487, 0.903] };
 const THEMES = ["light", "dark"];
 const PORT = 4391;
 
@@ -115,7 +118,7 @@ try {
       for (const width of widths) {
         const scale = width / TYPICAL_CSS_WIDTH[shape];
         const dataUrl = await evaluate(
-          `window.__mapCapture("${shape}", ${width}, ${scale})`,
+          `window.__mapCapture("${shape}", ${width}, ${scale}, ${JSON.stringify(TYPICAL_FRAME[shape])})`,
         );
         captures.push({
           theme,

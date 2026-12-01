@@ -12,7 +12,7 @@ const DEG = Math.PI / 180;
 /** Tunable view settings. Changing any of them means re-capturing posters. */
 export const MAP_VIEW = {
   // Vertical exaggeration, so 3 km of relief reads across a 400 km map
-  exaggeration: 8,
+  exaggeration: 12,
   shapes: {
     // Desktop and tablet landscape
     wide: {
@@ -332,8 +332,8 @@ export function lerpCamera(a, b, t) {
 export const zoomOf = (cam, overview) => overview.distance / cam.distance;
 
 /**
- * Terrain elevation (m) at a latitude and longitude, interpolated between
- * heightmap pixels
+ * Terrain elevation (m) at a latitude and longitude, on the same smooth
+ * (cubic B-spline) surface the renderer draws
  * @param {{heights: ArrayLike<number>, width: number, height: number,
  *   crop: {west: number, east: number, south: number, north: number}}} field
  */
@@ -346,16 +346,26 @@ export function heightAt(field, lat, lng) {
       Math.min(height - 1, Math.max(0, y)) * width +
         Math.min(width - 1, Math.max(0, x))
     ];
+  const weights = (t) => {
+    const u = 1 - t;
+    return [
+      u * u * u,
+      3 * t ** 3 - 6 * t * t + 4,
+      -3 * t ** 3 + 3 * t * t + 3 * t + 1,
+      t ** 3,
+    ].map((w) => w / 6);
+  };
   const x0 = Math.floor(fx);
   const y0 = Math.floor(fy);
-  const tx = fx - x0;
-  const ty = fy - y0;
-  return (
-    at(x0, y0) * (1 - tx) * (1 - ty) +
-    at(x0 + 1, y0) * tx * (1 - ty) +
-    at(x0, y0 + 1) * (1 - tx) * ty +
-    at(x0 + 1, y0 + 1) * tx * ty
-  );
+  const wx = weights(fx - x0);
+  const wy = weights(fy - y0);
+  let sum = 0;
+  for (let j = 0; j < 4; j++) {
+    for (let i = 0; i < 4; i++) {
+      sum += wx[i] * wy[j] * at(x0 + i - 1, y0 + j - 1);
+    }
+  }
+  return sum;
 }
 
 /** Media query for the narrow stage shape; keep in step with home.css */

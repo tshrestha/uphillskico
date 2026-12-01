@@ -95,9 +95,17 @@ The build check for `specs/hero-map` ("Locations and resorts stay in step") runs
   - Contour lines from `fract(h / interval)`, anti-aliased with `fwidth`.
   - Every fifth contour is an index line, drawn heavier.
   - The interval is 200 m with the whole map in view and 100 m when framed. Lines fade where they'd crowd into moiré.
-- **Vertical exaggeration:** 8×. It started at 5×, and the owner asked for taller mountains after the first review. At 3×, 2.8 km of relief across a 400 km map reads almost flat.
+- **Vertical exaggeration:** 12×. It started at 5× and went to 8×, and the owner asked for taller mountains after each of the first two reviews. At 3×, 2.8 km of relief across a 400 km map reads almost flat.
+- **Smooth surface per pixel (second review: "contour line quality not very good"):**
+  - Heights are uploaded as an `R32F` texture and sampled in the fragment shader with a cubic B-spline over 16 `texelFetch` taps, so no float filtering extension is needed.
+  - The B-spline gives smooth height and slope per pixel, which drive the contours, the lighting normal and the elevation tint.
+  - Contours were zig-zagging along mesh triangles. They're now smooth curves, drawn finer: 0.4 CSS px half-width for minor lines, 0.7 for index lines.
+  - The mesh's vertices sit on the same B-spline surface (a [1 4 1]/6 filter on the CPU), and `heightAt()` evaluates it for pin bases.
+  - Measured on an Apple M3: glides hold 60 fps at a 2534 × 1152 canvas.
+- **Light:** low in the south-west (`LIGHT` ≈ (−0.62, 0.52, 0.58)), with ambient 0.24, so slopes shade strongly. Valleys take the low colour and high ground whitens towards snow from about 3,600 m.
 - **Soft edge instead of a cut model:** the first build was a "relief model" with skirt walls, and the owner asked for the map to blend into the background.
-  - The terrain now fades to transparent towards a rounded outline over `EDGE.fade` (28 km), with value-noise wobble of up to `EDGE.wobble` (10 km), so the edge doesn't read as a rectangle. The shader outputs premultiplied alpha and discards fragments below 1%.
+  - The terrain fades towards a rounded outline over `EDGE.fade` (34 km), with a slow (60 km) noise wobble of up to `EDGE.wobble` (6 km), so the edge doesn't read as a rectangle. The shader outputs premultiplied alpha and discards nearly transparent fragments.
+  - **Second review ("the blend doesn't look as good as I expected"):** fading only the opacity left pale, ghostly terrain over the saturated sky. Now the terrain first takes on the colour of the sky directly behind it, then turns transparent. The shader evaluates the hero's sky gradient (`SKY_STOPS` and the `--sky-*`/`--bg` tokens) at each pixel's height in the hero; the canvas's place in the hero is passed in, and posters use each shape's typical place. Distance haze also fades towards that sky colour. The small-scale noise that made the edge blotchy is gone.
   - The hero's sky gradient ends in `--bg`, so terrain fades into sky and sky into the page.
   - When framed, the terrain fills the stage, so the canvas (and poster) also fade out at the stage's sides and bottom through a CSS mask, combined with the title-band mask.
   - The overview fit uses the crop outline at ground level and the fully drawn area at peak height, not the full height at every corner.
@@ -189,6 +197,12 @@ Drawing pauses when the hero is off screen or the tab is hidden, through the sam
 - **Scrolling:** the stage has `touch-action: pan-y`, and wheel events are never handled, so the page always scrolls.
 - **Keys:** Left and Right (also Up and Down, as today) step through matching resorts. Home and End go to the ends. Enter or Space selects the flag's resort, or jumps when it's already selected. Esc zooms out.
 - **No WebGL2:** "select" only moves the flag (spec: "The map works without WebGL2").
+
+### D10a. Compass
+A small SVG compass shows the ground plane as the camera sees it. Its ring and the W–E axis are flattened by the sine of the stage shape's pitch, which `index.astro` computes from `MAP_VIEW` so the compass and camera can't drift apart. N (red needle) points right, W into the map.
+- **Desktop:** it sits in the stage's lower-left corner, where the terrain has faded out.
+- **Phones:** the map fills the width and Colorado Springs is labelled in that corner, so the compass sits below the map, beside the docked flag card.
+- **Accessibility:** it's `aria-hidden`, because the map's description (the intro hint) already says south to north runs left to right. The heading never changes, so the compass is static.
 
 ### D11. What's removed and what stays
 **Removed:**

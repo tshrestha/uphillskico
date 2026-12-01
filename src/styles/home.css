@@ -538,6 +538,76 @@
   opacity: 0.22;
 }
 
+/* Compass: the ground seen from the map's camera (flattened by its pitch,
+   --squash), north to the right and west into the map */
+.map-compass {
+  --squash: var(--squash-wide);
+  position: absolute;
+  z-index: 110;
+  left: 4%;
+  bottom: 6%;
+  width: 96px;
+  height: 76px;
+  pointer-events: none;
+}
+
+.map-compass svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.compass-plane {
+  transform: scale(1, var(--squash));
+}
+
+.compass-ring {
+  fill: color-mix(in srgb, var(--place-halo) 55%, transparent);
+  stroke: var(--place-ink);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.compass-ticks {
+  stroke: var(--place-ink);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.compass-needle-n {
+  fill: var(--compass-north);
+}
+
+.compass-needle-s {
+  fill: var(--place-ink);
+  opacity: 0.55;
+}
+
+.map-compass text {
+  fill: var(--place-ink);
+  font-size: 9px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  stroke: var(--place-halo);
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+
+.map-compass .compass-n {
+  fill: var(--compass-north);
+  font-size: 11px;
+}
+
+.compass-w {
+  transform: translateY(calc(var(--squash) * -20px - 7px));
+}
+
+.compass-e {
+  transform: translateY(calc(var(--squash) * 20px + 7px));
+}
+
 /* Back to the whole map, shown while a resort is framed */
 .map-zoom {
   position: absolute;
@@ -589,6 +659,17 @@
   .place {
     --x: var(--nx);
     --y: var(--ny);
+  }
+
+  /* Phones: below the map, beside the docked flag card, where it covers
+     nothing */
+  .map-compass {
+    --squash: var(--squash-narrow);
+    top: calc(100% + 0.6rem);
+    bottom: auto;
+    left: 8px;
+    width: 60px;
+    height: 48px;
   }
 }
 
