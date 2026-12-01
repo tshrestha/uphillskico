@@ -17,7 +17,7 @@ import { SITE, canonicalUrl } from "../data/pages.js";
  * @property {string} [ogDescription] - Share-preview description (defaults to description)
  * @property {string} imageAlt - Alt text for the share image
  * @property {string} appTitle - Short name for home-screen shortcuts
- * @property {"hero" | "maps-hero" | "about-hero"} heroClass - Hero element that gets the critical background colour
+ * @property {"hero" | "maps-hero" | "about-hero" | "feedback-hero"} heroClass - Hero element that gets the critical background colour
  * @property {boolean} [isHome] - The home page links to its own sections without a leading "/"
  * @property {"trailmaps" | "about"} [current] - Marks the matching primary nav link as the current page
  * @property {string} [resort] - Resort id for resort trail map pages (body data-resort)
@@ -227,6 +227,7 @@ const criticalCss = `
           <a href={resortsHref}>Resorts</a>
           <a href="/trailmaps.html">Trail maps</a>
           <a href="/about.html">About</a>
+          <a href="/feedback.html">Feedback</a>
           <a href="#top" class="to-top">
             Back to the summit
             <Icon name="arrow-up" />

@@ -25,6 +25,10 @@ export default [
         Image: "readonly",
         performance: "readonly",
         Response: "readonly",
+        URLSearchParams: "readonly",
+        FormData: "readonly",
+        fetch: "readonly",
+        AbortSignal: "readonly",
         // Node.js globals (for build scripts)
         process: "readonly",
       },
