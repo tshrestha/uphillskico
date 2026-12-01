@@ -34,5 +34,8 @@
 /about.html
   Cache-Control: public, max-age=0, must-revalidate
 
+/feedback.html
+  Cache-Control: public, max-age=0, must-revalidate
+
 /sitemap.xml
   Cache-Control: public, max-age=0, must-revalidate

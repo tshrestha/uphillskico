@@ -23,6 +23,7 @@ const PATHS = [
   "/trailmaps/aspen.html",
   "/about",
   "/about.html",
+  "/feedback.html",
   "/sitemap.xml",
   "/og-image.png",
 ];

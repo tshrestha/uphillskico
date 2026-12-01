@@ -35,9 +35,15 @@ export const pages = [
   },
   {
     path: "/about.html",
-    lastmod: "2026-11-24",
+    lastmod: "2026-11-30",
     changefreq: "yearly",
     priority: "0.5",
+  },
+  {
+    path: "/feedback.html",
+    lastmod: "2026-11-30",
+    changefreq: "yearly",
+    priority: "0.3",
   },
 ];
 
