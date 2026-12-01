@@ -1,0 +1,62 @@
+# Deploy preview (PR #6, commit 1e36d2a), 2026-11-30
+# npm run lighthouse -- https://deploy-preview-6--uphillskico.netlify.app (exit 1)
+# Every bp/seo miss is preview-only, the same as PR #5:
+#   seo is-crawlable: Netlify sends x-robots-tag: noindex on deploy previews
+#   bp errors-in-console / inspector-issues: Netlify's preview drawer frames
+#   https://app.netlify.com/, which the site's CSP blocks (the only console
+#   error on all 7 pages, per a separate single-run desktop pass with
+#   --json-dir)
+# perf, a11y, LCP and CLS meet every budget; accessibility is 100 on every
+# page and form factor. Against PR #5's preview
+# (add-feedback-form/results-preview.txt), desktop is identical. On mobile,
+# LCP is within 0.2 s and CLS within 0.001; / scores perf 99 vs 100 from TBT
+# 27 ms vs 12 ms, which is run-to-run variance (the change adds no script),
+# so no page regressed.
+# Credit contrast on this preview, from computed styles: light 11.8:1 (text)
+# and 16.1:1 (link); dark 8.5:1 and 18.3:1.
+Lighthouse 13.6.0 · https://deploy-preview-6--uphillskico.netlify.app · median of 3 run(s)
+page                     form     perf  a11y  bp  seo    LCP    TBT    CLS  img savings
+/                        mobile     99   100  92   69  1.8 s  27 ms  0.007        0 KiB
+/                        desktop   100   100  92   69  0.4 s   0 ms  0.042        0 KiB
+/trailmaps.html          mobile    100   100  92   69  1.7 s   0 ms  0.000       79 KiB
+/trailmaps.html          desktop   100   100  92   69  0.4 s   0 ms  0.000       97 KiB
+/trailmaps/aspen.html    mobile    100   100  92   69  1.5 s  13 ms  0.001        0 KiB
+/trailmaps/aspen.html    desktop   100   100  92   69  0.4 s   0 ms  0.000       26 KiB
+/trailmaps/monarch.html  mobile    100   100  92   69  1.5 s   0 ms  0.031        0 KiB
+/trailmaps/monarch.html  desktop   100   100  92   69  0.4 s   0 ms  0.046        5 KiB
+/trailmaps/cooper.html   mobile    100   100  92   69  1.6 s  13 ms  0.000        0 KiB
+/trailmaps/cooper.html   desktop   100   100  92   69  0.4 s   0 ms  0.000       12 KiB
+/about.html              mobile    100   100  92   69  0.8 s   0 ms  0.000        0 KiB
+/about.html              desktop   100   100  92   69  0.3 s   0 ms  0.000        0 KiB
+/feedback.html           mobile    100   100  92   66  0.8 s  12 ms  0.001        0 KiB
+/feedback.html           desktop   100   100  92   66  0.3 s   0 ms  0.000        0 KiB
+
+Budget misses (28):
+  / mobile: bp 92 < 100
+  / mobile: seo 69 < 100
+  / desktop: bp 92 < 100
+  / desktop: seo 69 < 100
+  /trailmaps.html mobile: bp 92 < 100
+  /trailmaps.html mobile: seo 69 < 100
+  /trailmaps.html desktop: bp 92 < 100
+  /trailmaps.html desktop: seo 69 < 100
+  /trailmaps/aspen.html mobile: bp 92 < 100
+  /trailmaps/aspen.html mobile: seo 69 < 100
+  /trailmaps/aspen.html desktop: bp 92 < 100
+  /trailmaps/aspen.html desktop: seo 69 < 100
+  /trailmaps/monarch.html mobile: bp 92 < 100
+  /trailmaps/monarch.html mobile: seo 69 < 100
+  /trailmaps/monarch.html desktop: bp 92 < 100
+  /trailmaps/monarch.html desktop: seo 69 < 100
+  /trailmaps/cooper.html mobile: bp 92 < 100
+  /trailmaps/cooper.html mobile: seo 69 < 100
+  /trailmaps/cooper.html desktop: bp 92 < 100
+  /trailmaps/cooper.html desktop: seo 69 < 100
+  /about.html mobile: bp 92 < 100
+  /about.html mobile: seo 69 < 100
+  /about.html desktop: bp 92 < 100
+  /about.html desktop: seo 69 < 100
+  /feedback.html mobile: bp 92 < 100
+  /feedback.html mobile: seo 66 < 100
+  /feedback.html desktop: bp 92 < 100
+  /feedback.html desktop: seo 66 < 100

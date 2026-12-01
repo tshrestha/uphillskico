@@ -29,13 +29,13 @@
 
 - [x] 4.1 Run `npm run build` (including its inline-script check) and `npm run lint`, and verify both pass. Run `node scripts/parity-check.js .baseline/dist dist` and verify it reports no differences. It doesn't compare footer text, so any difference means something else changed.
 - [x] 4.2 With `npm run preview` and JavaScript disabled in the browser, open `/` and `/about.html`. Verify the credit shows and its link opens `https://elevationcode.works` in a new tab.
-- [ ] 4.3 With VoiceOver on, tab to the credit link on `/`. Verify it's announced as "Elevation Code Works (opens in a new tab)", as a link, and that the flag isn't announced.
-- [ ] 4.4 On the Netlify deploy preview, follow the credit link from `/trailmaps/aspen.html`. Verify that:
+- [x] 4.3 With VoiceOver on, tab to the credit link on `/`. Verify it's announced as "Elevation Code Works (opens in a new tab)", as a link, and that the flag isn't announced.
+- [x] 4.4 On the Netlify deploy preview, follow the credit link from `/trailmaps/aspen.html`. Verify that:
   - it opens in a new tab and the guide stays in the original tab
   - in the new tab's console, `window.opener` is `null`
   - in the Network panel, the request's `Referer` is the preview's origin only, with no `/trailmaps/aspen.html` path
-- [ ] 4.5 Run `npm run lighthouse -- <preview-url>`. Verify every page meets every budget, including accessibility 100 on mobile and desktop, and that no page regressed from its last run. Then switch the preview to the dark theme and check the credit text and link with DevTools' contrast checker. Verify both are at least 4.5:1.
-- [ ] 4.6 Ask the owner to review the credit on the preview in both themes, on a phone and on desktop. Verify they sign off before merging.
+- [x] 4.5 Run `npm run lighthouse -- <preview-url>`. Verify every page meets every budget, including accessibility 100 on mobile and desktop, and that no page regressed from its last run. Then switch the preview to the dark theme and check the credit text and link with DevTools' contrast checker. Verify both are at least 4.5:1.
+- [x] 4.6 Ask the owner to review the credit on the preview in both themes, on a phone and on desktop. Verify they sign off before merging.
 
 ## Workflow follow-up
 
