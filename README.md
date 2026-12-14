@@ -10,6 +10,7 @@ A guide to uphill skiing policies at Colorado ski resorts.
 - Search and filter 24+ Colorado ski resorts, with live counts per option
 - Filter by pass type (Epic, Ikon, Independent)
 - Filter by operational hours access
+- "Uphill not open yet" status on resorts whose official page says uphill hasn't opened for the season (`openForSeason: false` in `resorts.json`; remove it once they open)
 - Lift-ticket style resort cards with direct links to resort policies
 - Zoomable, pannable trail map viewer (pinch, scroll, drag, keyboard)
 - "Bluebird" light and "Dawn Patrol" dark themes

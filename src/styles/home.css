@@ -1254,6 +1254,21 @@
   color: var(--no-ink);
 }
 
+/* Uphill hasn't opened for the season: the status to read first. Gold is
+   light in both themes, so its ink is fixed. */
+.access.is-not-open {
+  background: var(--gold);
+  color: #0a1338;
+}
+
+/* The lift-ops policy of a resort that isn't open yet: plain text, so it
+   doesn't read as today's status */
+.access.is-pending {
+  padding-block: 0;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
 @keyframes spin {
   to {
     rotate: 1turn;
@@ -1403,14 +1418,14 @@
 }
 
 /* Desktop: a wide ticket with table-like columns */
-@media (min-width: 1040px) {
+@media (min-width: 1160px) {
   .ticket {
     --stub: 6.25rem;
   }
 
   .ticket-body {
     grid-template-columns:
-      minmax(13rem, 1.1fr) minmax(11.25rem, 0.6fr) minmax(0, 1.45fr)
+      minmax(12rem, 1.1fr) minmax(13.5rem, 0.6fr) minmax(0, 1.45fr)
       minmax(0, 1.15fr) auto;
     align-items: center;
     column-gap: 1.6rem;

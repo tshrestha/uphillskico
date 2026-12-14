@@ -96,6 +96,36 @@ export function getPassKey(pass) {
 }
 
 /**
+ * Icon and wording for a resort's policy on uphill while the lifts run. This
+ * is the rule, not today's status: say "allowed", never "open", because a
+ * resort that allows it may not have opened uphill for the season yet.
+ * @param {boolean|null|undefined} access - `operationalHoursAccess`
+ * @returns {{ state: string, icon: string, text: string }} Display info
+ */
+export function getAccessInfo(access) {
+  if (access === true) {
+    return { state: "is-yes", icon: "sun", text: "Allowed during lift ops" };
+  }
+  if (access === false) {
+    return {
+      state: "is-no",
+      icon: "moon",
+      text: "Not allowed during lift ops",
+    };
+  }
+  return {
+    state: "is-unknown",
+    icon: "info",
+    text: "Lift-ops access unknown",
+  };
+}
+
+// Shown when a resort's official page says uphill hasn't opened for the season
+// (`openForSeason: false`). Nothing is shown otherwise: a missing value means
+// we don't know, not that uphill is open.
+export const NOT_OPEN_TEXT = "Uphill not open yet";
+
+/**
  * Generate an inline icon referencing the page's SVG sprite
  * @param {string} name - Symbol id without the "i-" prefix
  * @returns {string} HTML string for the icon

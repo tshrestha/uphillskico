@@ -21,6 +21,7 @@ import { getHostname, getRankTier, slugify } from "../shared.js";
  *     link?: string,
  *     trailMap?: string,
  *     note?: string,
+ *     openForSeason?: boolean,
  *     operationalHoursAccess?: boolean | null,
  *     schedule?: string,
  *     cost?: string,
@@ -65,7 +66,10 @@ const { rank } = policy;
         <PassBadge pass={resort.pass} />
       </header>
       <div class="ticket-status">
-        <AccessStatus access={policy.operationalHoursAccess} />
+        <AccessStatus
+          access={policy.operationalHoursAccess}
+          openForSeason={policy.openForSeason}
+        />
         <SeasonStamp season={policy.season} />
       </div>
       <dl class="facts">

@@ -74,7 +74,7 @@ const faqLd = {
       name: "Which Colorado ski resorts allow uphill skiing during operating hours?",
       acceptedAnswer: {
         "@type": "Answer",
-        text: "Several Colorado resorts allow uphill access during operating hours, including Copper Mountain, Eldora, Winter Park, Aspen Snowmass, Telluride, Wolf Creek, Monarch Mountain, Powderhorn, Sunlight Mountain, Echo Mountain, Granby Ranch, Ski Cooper, and Howelsen Hill. Each has specific designated routes and requirements.",
+        text: "Several Colorado resorts allow uphill access during operating hours, including Arapahoe Basin, Copper Mountain, Eldora, Winter Park, Aspen Snowmass, Telluride, Wolf Creek, Monarch Mountain, Powderhorn, Sunlight Mountain, Echo Mountain, Granby Ranch, Ski Cooper, and Howelsen Hill. Each has specific designated routes and requirements, and some may not have opened uphill access for the season yet.",
       },
     },
     {
@@ -232,6 +232,7 @@ const imageAlt =
                 data-rank={pin.rank}
                 data-pass={pin.pass}
                 data-access={pin.access}
+                data-not-open={pin.notOpen ? "" : undefined}
                 data-lat={pin.lat}
                 data-lng={pin.lng}
                 data-elev={pin.elevation}
@@ -484,7 +485,7 @@ const imageAlt =
   </main>
   <Fragment slot="footer">
     <p class="footer-lead">
-      Checked against each resort’s official website on November 24, 2026 for
+      Checked against each resort’s official website on December 14, 2026 for
       the 2026-2027 ski season. Many resorts post uphill details late in the
       fall: tickets stamped “2026–27 policy” are confirmed for this season,
       “Last confirmed” means the resort’s 2026–27 details could not be confirmed

@@ -8,10 +8,10 @@
       "season": "2026-27",
       "link": "https://www.winterparkresort.com/the-mountain/uphill-policy",
       "trailMap": "/trailmaps/WinterPark.webp",
-      "note": "Armbands are on sale now, but the 2026–27 uphill start date has not been set. Uphill usually opens in early to mid-December",
+      "note": "Uphill opens for the season on Dec 14, 2026. Sign the waiver and get a 2026–27 armband before you go; last season's armbands aren't accepted",
       "operationalHoursAccess": true,
       "schedule": "4am-8pm daily. No access 8pm-4am",
-      "cost": "Current-season armband required, sold in Winter Park's online store. 2026–27 price not listed on the uphill page"
+      "cost": "Current-season armband required, sold through the uphill page and at Guest Services desks. 2026–27 price not listed there"
     }
   },
   {
@@ -37,10 +37,11 @@
       "season": "2025-26",
       "link": "https://www.coppercolorado.com/events-activities/winter-activities/uphill-access/",
       "trailMap": "/trailmaps/Copper.webp",
-      "note": "Copper hasn't posted 2026–27 uphill details yet. Hours are from its 2025–26 uphill map",
+      "note": "Closed for now: as of Dec 14, 2026, Copper says 2026–27 uphill access is not yet permitted. Hours are from its 2025–26 uphill map",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Before/after hours: 5am-8:30am & 4:30pm-10pm. Daytime routes: 8:30am-3:30pm",
-      "cost": "Free for Copper and Ikon passholders (register online). New or replacement armband $5. 2026–27 pricing not posted yet"
+      "cost": "Free for Copper and Ikon passholders (register online). New or replacement armband $5. No non-passholder price on the uphill page"
     }
   },
   {
@@ -52,10 +53,10 @@
       "season": "2026-27",
       "link": "https://www.arapahoebasin.com/uphill/",
       "trailMap": "/trailmaps/A-Basin.webp",
-      "note": "As of Nov 24, 2026, uphill is open outside operating hours only. Access can close at any time, so check the Mountain Report first. The uphill pass does not include lift access",
-      "operationalHoursAccess": false,
-      "schedule": "Outside operating hours only at this time. Open terrain only: East Wall, Beavers and Steep Gullies are always closed outside operating hours",
-      "cost": "$139/season, or a $49 add-on to a 2026–27 A-Basin full-season pass (Ikon add-on price not stated). Online sales only. $10 per pass goes to the National Forest Foundation"
+      "note": "Access can close at any time: check the Mountain Report first, and look for the blinking light at the bottom of High Noon, which means uphill is closed. The uphill pass does not include lift access",
+      "operationalHoursAccess": true,
+      "schedule": "During lift hours: east edge of High Noon only, base to Black Mountain Lodge. Outside lift hours (4pm-9am, until 8:30am weekends and select holidays): open terrain only",
+      "cost": "$139/season, or a $49 add-on for 2026–27 A-Basin, Ikon and Ikon Base passholders. Online sales only. $10 per pass goes to the National Forest Foundation"
     }
   },
   {
@@ -80,7 +81,7 @@
       "rank": 6,
       "link": "https://tellurideskiresort.com/safety/",
       "trailMap": "/trailmaps/Telluride.webp",
-      "note": "Uphill policy included on general safety page",
+      "note": "Uphill opens each season only after Lift 10 opens. Policy is on the general safety page",
       "operationalHoursAccess": true,
       "schedule": "8am-10pm daily, Sunshine (Lift 10) Pod only, except Sundance Trail",
       "cost": "No uphill fee listed"
@@ -92,10 +93,10 @@
     "website": "https://www.skicooper.com",
     "uphillPolicy": {
       "rank": 7,
-      "season": "2025-26",
+      "season": "2026-27",
       "link": "https://www.skicooper.com/terrain-uphill-access/",
       "trailMap": "/trailmaps/cooper.html",
-      "note": "Ski Cooper hasn't posted its 2026–27 uphill policy yet. Details are from its 2025–26 policy",
+      "note": "Sign the online waiver before you go. Three designated routes during operating hours, Nov 30, 2026 - Apr 25, 2027",
       "operationalHoursAccess": true,
       "schedule": "4pm-8am: Free. 8am-4pm: Requires day/season pass and Uphill Access Ticket. Without a pass, be off the mountain by 8:45am",
       "cost": "Free (4pm-8am). 8am-4pm requires a Cooper season or day pass plus an Uphill Access Ticket from Guest Services"
@@ -110,7 +111,8 @@
       "season": "2026-27",
       "link": "https://www.eldora.com/tickets-passes/uphill-access-policies/",
       "trailMap": "/trailmaps/Eldora.webp",
-      "note": "2026–27 Uphill Pass coming in mid-to-late December and required from the start of the season",
+      "note": "Not open yet: as of its Dec 6, 2026 update, Eldora is still holding uphill for snowmaking. The required 2026–27 Uphill Pass is listed as coming soon. Text UPHILL to (866) 965-6224 for alerts",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Designated frontside, backside and select-day early-morning routes. 2026–27 route times not posted yet",
       "cost": "Free for Ikon and Eldora Alpine season passholders (add the $0 Uphill Pass online). Non-passholder price not posted yet"
@@ -124,8 +126,9 @@
       "rank": 9,
       "link": "https://www.vail.com/the-mountain/about-the-mountain/safety/our-multi-use-mountain/uphill-access-policy.aspx",
       "trailMap": "/trailmaps/Vail.avif",
+      "note": "Open for the season, mornings only for now. Afternoon and evening access is closed for snowmaking and winch cats",
       "operationalHoursAccess": false,
-      "schedule": "Not permitted during daytime lift operations. Call hotline for schedule: (970) 754-1023",
+      "schedule": "Weekdays 4am-8:30am, weekends 4am-7:30am, designated routes only. Not permitted during daytime operations. Hotline: (970) 754-1023",
       "cost": "No uphill fee listed"
     }
   },
@@ -148,13 +151,13 @@
     "website": "https://www.steamboat.com",
     "uphillPolicy": {
       "rank": 11,
-      "season": "2024-25",
+      "season": "2025-26",
       "link": "https://www.steamboat.com/the-mountain/safety-and-responsibility/uphill-access",
       "trailMap": "/trailmaps/Steamboat.webp",
-      "note": "Couldn't confirm on steamboat.com. Details are from Steamboat's 2024–25 uphill policy, the latest we could read",
+      "note": "Couldn't confirm 2026–27 details on steamboat.com. These are from Steamboat's 2025–26 uphill policy, the latest we could read",
       "operationalHoursAccess": false,
-      "schedule": "Before 9am or after 4:30pm only. Turn around if not at the top of Thunderhead or Storm Peak by 9am",
-      "cost": "Season armband required ($39 in 2024–25)"
+      "schedule": "Before 9am or after 4:30pm only. Turn around if not at the top of Thunderhead or Storm Peak by 9am. No uphill in lit night skiing terrain",
+      "cost": "Season armband required ($39 in 2025–26)"
     }
   },
   {
@@ -163,8 +166,10 @@
     "website": "https://www.keystoneresort.com",
     "uphillPolicy": {
       "rank": 12,
+      "season": "2026-27",
       "link": "https://www.keystoneresort.com/the-mountain/about-the-mountain/safety/our-multi-use-mountain/uphill-access-policy.aspx",
       "trailMap": "/trailmaps/Keystone.webp",
+      "note": "Open for winter 2026–27. Non-lift-hours routes: River Run > The Edge > Spring Dipper, or Schoolmarm > Jaybird > Spring Dipper",
       "operationalHoursAccess": false,
       "schedule": "May be prohibited during daytime lift operations. Call hotline for schedule: (970) 496-4033",
       "cost": "No uphill fee listed"
@@ -178,7 +183,7 @@
       "rank": 13,
       "link": "https://www.beavercreek.com/the-mountain/about-the-mountain/safety/our-multi-use-mountain/uphill-access-policy.aspx",
       "trailMap": "/trailmaps/BeaverCreek.avif",
-      "note": "Designated routes: Gold Dust to top of Centennial Express #6 (Main Mountain), plus Bachelor Gulch & Arrowhead",
+      "note": "As of Dec 14, 2026, the policy page lists Bachelor Gulch & Arrowhead routes as open, and the Main Mountain route (Gold Dust to top of Centennial Express #6) as closed for the season",
       "operationalHoursAccess": false,
       "schedule": "May be prohibited during daytime lift operations. Call hotline for schedule: (970) 754-5907",
       "cost": "No uphill fee listed"
@@ -190,11 +195,12 @@
     "website": "https://www.skicb.com",
     "uphillPolicy": {
       "rank": 14,
+      "season": "2026-27",
       "link": "https://www.skicb.com/the-mountain/more-options/uphill-access-policy.aspx",
       "trailMap": "/trailmaps/CrestedButte.avif",
-      "note": "Skinning route: Warming House Hill > Lower Keystone > Upper Park > Yellow Brick Road > Paradise Bowl",
+      "note": "Early season: Twister to the Peanut turnaround only. Once the upper mountain opens: Warming House Hill > Lower Keystone > Upper Park > Yellow Brick Road > Paradise Bowl",
       "operationalHoursAccess": false,
-      "schedule": "Before 8:45am and after 4:30pm. Call hotline: (970) 349-2345",
+      "schedule": "4:30pm-8:45am when open. Call hotline first: (970) 349-2345",
       "cost": "No uphill fee listed"
     }
   },
@@ -207,7 +213,8 @@
       "season": "2025-26",
       "link": "https://skiloveland.com/the-mountain/uphill-access/",
       "trailMap": "/trailmaps/Loveland.webp",
-      "note": "Loveland expects uphill to reopen for 2026–27 in mid to late December, after snowmaking. Uphill passes go on sale in December. 2026–27 pricing not posted yet",
+      "note": "Closed for snowmaking as of Dec 14, 2026. Loveland expects uphill to reopen for 2026–27 in mid to late December. Uphill passes go on sale in December. 2026–27 pricing not posted yet",
+      "openForSeason": false,
       "operationalHoursAccess": false,
       "schedule": "Before 8am or after 4:30pm only. Route A to top of Ptarmigan Lift",
       "cost": "$50/season in 2025–26, included with Loveland season pass. 50% donated to Alpine Rescue Team and National Forest Foundation"
@@ -235,6 +242,8 @@
       "rank": 17,
       "link": "https://echomtn.com/uphill-access",
       "trailMap": "/trailmaps/EchoMountain.webp",
+      "note": "Closed as of Dec 14, 2026. Uphill opens only once snow conditions allow, so contact Echo before you go. Skis or a snowboard are required for the descent",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Weekdays 10am-4:30pm, Weekends 9am-4:30pm. Designated routes only",
       "cost": "$20/day, $50/season add-on, $99/season (non-passholders)"
@@ -249,10 +258,10 @@
       "season": "2026-27",
       "link": "https://wolfcreekski.com/wcs-snow-report/",
       "trailMap": "/trailmaps/WolfCreek.webp",
-      "note": "No dedicated uphill policy page. Details are from Wolf Creek's Nov 24, 2026 snow report",
+      "note": "No dedicated uphill policy page. Details are from Wolf Creek's Dec 14, 2026 snow report",
       "operationalHoursAccess": true,
       "schedule": "Kelly Boyce to Divide Trail during lift operating hours (currently 9am-4pm)",
-      "cost": "Uphill pass required. Buy at shop.wolfcreekski.com or the Ticket Office"
+      "cost": "Uphill pass required. Buy at shop.wolfcreekski.com"
     }
   },
   {
@@ -290,9 +299,10 @@
       "season": "2026-27",
       "link": "https://sunlightmtn.com/uphill-pass-program/",
       "trailMap": "/trailmaps/Sunlight.webp",
+      "note": "Ute and Sun King uphill routes are open as of Dec 14, 2026",
       "operationalHoursAccess": true,
       "schedule": "During and after operating hours on designated uphill routes (Ute and Sun King). Closed during snowmaking",
-      "cost": "$50/season (+$5 for new pass media). Free with Sunlight Individual and Family season passes. Uphill day tickets also sold"
+      "cost": "$50/season (+$5 for new pass media). Free for all Sunlight season passholders. Uphill day tickets also sold"
     }
   },
   {
@@ -317,7 +327,7 @@
       "rank": 23,
       "link": "https://silvertonmountain.com/experience/what-to-expect/",
       "trailMap": "/trailmaps/Silverton.webp",
-      "note": "No dedicated uphill policy; the linked FAQ covers uphill travel. 2026–27 season: guided Dec 31 - Apr 11, unguided Mar 17 - Apr 11",
+      "note": "No dedicated uphill policy; the linked FAQ covers uphill travel. 2026–27 season: guided only Dec 31 - Mar 14, unguided Mar 17 - Apr 11 (guided still available)",
       "operationalHoursAccess": null,
       "schedule": "One lift, then hike along ridgelines. No skins or snowshoes needed; all terrain is accessible by boot pack",
       "cost": "N/A - No uphill pass listed"

@@ -3,7 +3,13 @@
 // parallax. The 3D terrain view loads later, attaches with attachView() and
 // then drives the camera and the pins' positions.
 
-import { getPassLabel, getRankTier, icon } from "./shared.js";
+import {
+  getAccessInfo,
+  getPassLabel,
+  getRankTier,
+  icon,
+  NOT_OPEN_TEXT,
+} from "./shared.js";
 import { MAP_VIEW, STAGE_NARROW_QUERY } from "./map-camera.js";
 
 const reduceMotion = window.matchMedia(
@@ -166,6 +172,7 @@ function createMap(stage, map, { onJump, onActivate }) {
     rank: Number(el.dataset.rank),
     pass: el.dataset.pass,
     access: el.dataset.access,
+    notOpen: "notOpen" in el.dataset,
     lat: Number(el.dataset.lat),
     lng: Number(el.dataset.lng),
     elevation: Number(el.dataset.elev),
@@ -245,17 +252,15 @@ function createMap(stage, map, { onJump, onActivate }) {
     card.style.setProperty("--lift", "0px");
   }
 
-  // Icon and wording for whether uphill is allowed while the lifts run
-  function accessInfo(access) {
-    if (access === "true") return { icon: "sun", text: "Open during lift ops" };
-    if (access === "false") {
-      return { icon: "moon", text: "Closed during lift ops" };
-    }
-    return { icon: "info", text: "Lift-ops access unknown" };
-  }
+  // What the flag card says about access: that uphill isn't open for the
+  // season yet when the resort says so, otherwise the lift-ops policy
+  const accessInfo = (p) =>
+    p.notOpen
+      ? { icon: "clock", text: NOT_OPEN_TEXT }
+      : getAccessInfo({ true: true, false: false }[p.access]);
 
   function describe(p) {
-    const access = accessInfo(p.access).text.toLowerCase();
+    const access = accessInfo(p).text.toLowerCase();
     return `${p.name}, rank ${p.rank}, ${getPassLabel(p.pass, true)}, ${access}`;
   }
 
@@ -269,7 +274,7 @@ function createMap(stage, map, { onJump, onActivate }) {
     rankEl.textContent = p.rank;
     rankEl.className = `rank-chip t${getRankTier(p.rank)}`;
     nameEl.textContent = p.name;
-    const access = accessInfo(p.access);
+    const access = accessInfo(p);
     metaEl.innerHTML = `${getPassLabel(p.pass)} · ${icon(access.icon)}${access.text}`;
     card.href = `#resort-${p.slug}`;
 
