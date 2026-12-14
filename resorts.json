@@ -151,13 +151,14 @@
     "website": "https://www.steamboat.com",
     "uphillPolicy": {
       "rank": 11,
-      "season": "2025-26",
+      "season": "2026-27",
       "link": "https://www.steamboat.com/the-mountain/safety-and-responsibility/uphill-access",
       "trailMap": "/trailmaps/Steamboat.webp",
-      "note": "Couldn't confirm 2026–27 details on steamboat.com. These are from Steamboat's 2025–26 uphill policy, the latest we could read",
+      "note": "As of Dec 14, 2026, Steamboat says uphill will begin \"as weather permits\", with no date set. Watch the safety video and sign the waiver to get an armband",
+      "openForSeason": false,
       "operationalHoursAccess": false,
       "schedule": "Before 9am or after 4:30pm only. Turn around if not at the top of Thunderhead or Storm Peak by 9am. No uphill in lit night skiing terrain",
-      "cost": "Season armband required ($39 in 2025–26)"
+      "cost": "2026–27 armband required, sold online and at the Steamboat Ticket Office. Price not listed in this season's policy ($39 in 2025–26)"
     }
   },
   {
