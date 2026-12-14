@@ -38,6 +38,7 @@
       "link": "https://www.coppercolorado.com/events-activities/winter-activities/uphill-access/",
       "trailMap": "/trailmaps/Copper.webp",
       "note": "Closed for now: as of Dec 14, 2026, Copper says 2026–27 uphill access is not yet permitted. Hours are from its 2025–26 uphill map",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Before/after hours: 5am-8:30am & 4:30pm-10pm. Daytime routes: 8:30am-3:30pm",
       "cost": "Free for Copper and Ikon passholders (register online). New or replacement armband $5. No non-passholder price on the uphill page"
@@ -111,6 +112,7 @@
       "link": "https://www.eldora.com/tickets-passes/uphill-access-policies/",
       "trailMap": "/trailmaps/Eldora.webp",
       "note": "Not open yet: as of its Dec 6, 2026 update, Eldora is still holding uphill for snowmaking. The required 2026–27 Uphill Pass is listed as coming soon. Text UPHILL to (866) 965-6224 for alerts",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Designated frontside, backside and select-day early-morning routes. 2026–27 route times not posted yet",
       "cost": "Free for Ikon and Eldora Alpine season passholders (add the $0 Uphill Pass online). Non-passholder price not posted yet"
@@ -212,6 +214,7 @@
       "link": "https://skiloveland.com/the-mountain/uphill-access/",
       "trailMap": "/trailmaps/Loveland.webp",
       "note": "Closed for snowmaking as of Dec 14, 2026. Loveland expects uphill to reopen for 2026–27 in mid to late December. Uphill passes go on sale in December. 2026–27 pricing not posted yet",
+      "openForSeason": false,
       "operationalHoursAccess": false,
       "schedule": "Before 8am or after 4:30pm only. Route A to top of Ptarmigan Lift",
       "cost": "$50/season in 2025–26, included with Loveland season pass. 50% donated to Alpine Rescue Team and National Forest Foundation"
@@ -240,6 +243,7 @@
       "link": "https://echomtn.com/uphill-access",
       "trailMap": "/trailmaps/EchoMountain.webp",
       "note": "Closed as of Dec 14, 2026. Uphill opens only once snow conditions allow, so contact Echo before you go. Skis or a snowboard are required for the descent",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Weekdays 10am-4:30pm, Weekends 9am-4:30pm. Designated routes only",
       "cost": "$20/day, $50/season add-on, $99/season (non-passholders)"

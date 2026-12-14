@@ -1,20 +1,28 @@
 ---
-// Whether uphill access is allowed during lift operations
+// A resort's uphill access: whether it's allowed during lift operations (the
+// policy), preceded by a "not open yet" pill when the resort says uphill
+// hasn't opened for the season. The policy pill is then toned down, so it
+// can't be read as "open now".
 import Icon from "./Icon.astro";
+import { getAccessInfo, NOT_OPEN_TEXT } from "../shared.js";
 
 /**
  * @typedef {{
  *   access: boolean | null | undefined;
+ *   openForSeason?: boolean;
  * }} Props
  */
-const { access } = Astro.props;
-const [state, icon, label] =
-  access === true
-    ? ["is-yes", "sun", "Open during lift ops"]
-    : access === false
-      ? ["is-no", "moon", "Closed during lift ops"]
-      : ["is-unknown", "info", "Lift-ops access unknown"];
+const { access, openForSeason } = Astro.props;
+const notOpen = openForSeason === false;
+const { state, icon, text } = getAccessInfo(access);
 ---
 
 {/* prettier-ignore */}
-<p class={`access ${state}`}><Icon name={icon} />{label}</p>
+{notOpen && (
+  <p class="access is-not-open">
+    <Icon name="clock" />
+    {NOT_OPEN_TEXT}
+  </p>
+)}
+{/* prettier-ignore */}
+<p class={`access ${notOpen ? "is-pending" : state}`}><Icon name={icon} />{text}{notOpen && access && " once open"}</p>

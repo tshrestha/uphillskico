@@ -141,6 +141,7 @@ export const mapPins = (() => {
       tier: getRankTier(rank),
       pass: resort.pass,
       access: String(resort.uphillPolicy?.operationalHoursAccess),
+      notOpen: resort.uphillPolicy?.openForSeason === false,
       lat,
       lng,
       elevation: Math.round(elevation),
