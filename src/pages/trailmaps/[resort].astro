@@ -3,6 +3,7 @@
 import Maps from "../../layouts/Maps.astro";
 import { getMapsByResort } from "../../trailmaps-data.js";
 import { RESORT_MAP_PAGES as PAGES } from "../../data/resort-map-pages.js";
+import { getResortPageForMapPage } from "../../data/resort-pages.js";
 
 export function getStaticPaths() {
   return Object.keys(PAGES).map((resort) => {
@@ -10,12 +11,16 @@ export function getStaticPaths() {
     if (!maps.length) {
       throw new Error(`No trail maps for "${resort}" in src/trailmaps-data.js`);
     }
-    return { params: { resort }, props: { page: PAGES[resort], maps } };
+    const { path, name } = getResortPageForMapPage(resort);
+    return {
+      params: { resort },
+      props: { page: PAGES[resort], maps, resortPage: { href: path, name } },
+    };
   });
 }
 
 const { resort } = Astro.params;
-const { page, maps } = Astro.props;
+const { page, maps, resortPage } = Astro.props;
 ---
 
 <Maps
@@ -33,6 +38,7 @@ const { page, maps } = Astro.props;
   crumb={{ href: "/trailmaps.html", text: "All trail maps" }}
   maps={maps}
   owner={page.name}
+  resortPage={resortPage}
 />
 
 <script>

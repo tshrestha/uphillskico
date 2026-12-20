@@ -1,5 +1,6 @@
 ---
-// Lift-ticket card for one resort in the home page lineup
+// Lift-ticket card for one resort in the home page lineup. The name links to
+// the resort's own page (/resorts/<slug>.html).
 import Icon from "./Icon.astro";
 import PassBadge from "./PassBadge.astro";
 import AccessStatus from "./AccessStatus.astro";
@@ -8,6 +9,7 @@ import Barcode from "./Barcode.astro";
 import PolicyLink from "./PolicyLink.astro";
 import TrailMapLink from "./TrailMapLink.astro";
 import { getHostname, getRankTier, slugify } from "../shared.js";
+import { resortPath } from "../data/resort-pages.js";
 
 /**
  * @typedef {object} Props
@@ -53,8 +55,10 @@ const { rank } = policy;
     <article class="ticket-body" aria-labelledby={`name-${slug}`}>
       <header class="ticket-head">
         <h3 class="ticket-name" id={`name-${slug}`}>
-          {rank && <span class="visually-hidden">#{rank} </span>}
-          {resort.name}
+          <a href={resortPath(slug)}>
+            {rank && <span class="visually-hidden">#{rank} </span>}
+            {resort.name}
+          </a>
         </h3>
         <a
           class="ticket-site"

@@ -8,6 +8,8 @@ import { trailMaps } from "../trailmaps-data.js";
 import { Image } from "astro:assets";
 import { getMapImage, THUMB } from "../data/trailmap-images.js";
 import { SITE } from "../data/pages.js";
+import { resortPath } from "../data/resort-pages.js";
+import { slugify } from "../shared.js";
 import { mapPins, mapPlaces, mapPoster } from "../data/map-data.js";
 import { MAP_VIEW } from "../map-camera.js";
 
@@ -60,7 +62,8 @@ const itemListLd = {
         addressRegion: "CO",
         addressCountry: "US",
       },
-      url: resort.website,
+      url: `${SITE}${resortPath(slugify(resort.name))}`,
+      sameAs: resort.website,
     },
   })),
 };

@@ -24,6 +24,7 @@ import "../styles/maps.css";
  * @property {string} owner - Who the maps belong to (footer note)
  * @property {"trailmaps"} [current] - Marks the primary nav link as current
  * @property {string} [resort] - Resort id (body data-resort)
+ * @property {{ href: string, name: string }} [resortPage] - The resort's own page, linked under the subheading
  */
 const {
   heading,
@@ -33,6 +34,7 @@ const {
   maps,
   searchable = false,
   owner,
+  resortPage,
   ...base
 } = /** @type {Props} */ (Astro.props);
 
@@ -53,6 +55,7 @@ const countText = `${n} trail map${n === 1 ? "" : "s"}`;
       </p>
       <h1 class:list={["maps-title", { "is-long": longHeading }]} id="page-title">{heading}</h1>
       <p class="maps-sub">{subheading}</p>
+      {resortPage && <p class="maps-resort"><a href={resortPage.href}>{resortPage.name} uphill policy</a></p>}
     </div>
     <svg
       class="topo-edge"

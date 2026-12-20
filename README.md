@@ -12,6 +12,7 @@ A guide to uphill skiing policies at Colorado ski resorts.
 - Filter by operational hours access
 - "Uphill not open yet" status on resorts whose official page says uphill hasn't opened for the season (`openForSeason: false` in `resorts.json`; remove it once they open)
 - Lift-ticket style resort cards with direct links to resort policies
+- A page per resort (`/resorts/<slug>.html`) with its policy, trail map and a link to the official source
 - Zoomable, pannable trail map viewer (pinch, scroll, drag, keyboard)
 - "Bluebird" light and "Dawn Patrol" dark themes
 - Mobile-friendly design that respects reduced-motion preferences
@@ -77,11 +78,15 @@ check.
 ### Where things live
 
 - `src/pages/`: one file per public URL. `index.astro` is `/`, `trailmaps.astro`
-  is `/trailmaps.html`, `trailmaps/[resort].astro` is `/trailmaps/<resort>.html`
-  and `sitemap.xml.js` is `/sitemap.xml`. The `.html` URLs are kept on purpose
-  (`build.format: "file"`), so don't change them.
+  is `/trailmaps.html`, `trailmaps/[resort].astro` is `/trailmaps/<resort>.html`,
+  `resorts/[slug].astro` is one `/resorts/<slug>.html` page per resort in
+  `resorts.json` and `sitemap.xml.js` is `/sitemap.xml`. The `.html` URLs are
+  kept on purpose (`build.format: "file"`), so don't change them.
 - `src/data/pages.js`: the page registry. Canonical URLs and the sitemap both
   come from it. Update a page's `lastmod` when its content changes.
+- `src/data/resort-pages.js`, `src/data/page-dates.json`: the resort pages
+  (slug from the resort's name) and each one's sitemap date. See
+  [Editing a resort](#editing-a-resort).
 - `src/layouts/`, `src/components/`: page shell, lift tickets, map cards.
 - `src/*.js`: browser scripts (filters, hero map, trail map viewer), bundled
   by Astro. `src/map-camera.js` is the hero map's camera and projection,
@@ -117,3 +122,25 @@ Resort data is stored in `resorts.json`. Each resort includes:
 - Pass affiliation (Epic/Ikon/Independent)
 - Uphill policy details (schedule, cost, access during operations)
 - Links to official policy and trail maps
+
+Every resort gets its own page at `/resorts/<slug>.html`, built from its entry.
+The slug comes from the name ("Winter Park" → `winter-park`), the same one the
+home page ticket id (`#resort-winter-park`) uses.
+
+### Editing a resort
+
+When you change a resort's entry in `resorts.json`, also set its date in
+`src/data/page-dates.json` (keyed by slug) to the day of the edit. That date is
+the resort page's `<lastmod>` in `/sitemap.xml`, which tells search engines the
+page changed.
+
+The build checks this file against `resorts.json` (`src/data/resort-pages.js`)
+and fails when:
+
+- a resort has no date (for example, a newly added resort)
+- a date's slug matches no resort (a removed or renamed resort)
+- two resorts' names give the same slug
+
+Renaming a resort changes its slug and so its page URL: rename its key in
+`page-dates.json` in the same edit, and add a 301 from the old URL in
+`public/_redirects` (create it if it doesn't exist).

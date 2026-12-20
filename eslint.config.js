@@ -6,7 +6,7 @@ export default [
   ...astro.configs.recommended,
   {
     languageOptions: {
-      ecmaVersion: 2024,
+      ecmaVersion: 2025, // import attributes (JSON imports shared with Node scripts)
       sourceType: "module",
       globals: {
         // Browser globals

@@ -1198,6 +1198,18 @@
   line-height: 1.1;
 }
 
+.ticket-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ticket-name a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
 .ticket-site {
   grid-area: site;
   max-width: 100%;
@@ -1221,101 +1233,12 @@
   justify-self: start;
 }
 
-.access {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  width: fit-content;
-  margin: 0;
-  padding: 0.38rem 0.75rem 0.38rem 0.55rem;
-  border-radius: 99px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.access .i {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.access.is-yes {
-  background: var(--yes-bg);
-  color: var(--yes-ink);
-}
-
-.access.is-yes .i {
-  animation: spin 16s linear infinite;
-}
-
-.access.is-no,
-.access.is-unknown {
-  background: var(--no-bg);
-  color: var(--no-ink);
-}
-
-/* Uphill hasn't opened for the season: the status to read first. Gold is
-   light in both themes, so its ink is fixed. */
-.access.is-not-open {
-  background: var(--gold);
-  color: #0a1338;
-}
-
-/* The lift-ops policy of a resort that isn't open yet: plain text, so it
-   doesn't read as today's status */
-.access.is-pending {
-  padding-block: 0;
-  color: var(--ink-2);
-  font-weight: 600;
-}
-
-@keyframes spin {
-  to {
-    rotate: 1turn;
-  }
-}
-
 /* Lift-ops access pill with the season stamp printed beneath it */
 .ticket-status {
   display: grid;
   justify-items: start;
   gap: 0.45rem;
   min-width: 0;
-}
-
-.facts {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-}
-
-.fact {
-  min-width: 0;
-}
-
-.fact dt {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.2rem;
-  color: var(--muted);
-  font-size: 0.66rem;
-  font-weight: 750;
-  font-stretch: 118%;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.fact dt .i {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
-.fact dd {
-  margin: 0;
-  color: var(--ink);
-  font-size: 0.9rem;
-  line-height: 1.42;
 }
 
 .ticket-note {

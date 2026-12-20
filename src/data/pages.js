@@ -3,7 +3,10 @@
 //
 // `lastmod` is edited by hand when a page's content actually changes. It is
 // deliberately not the build date: Google ignores lastmod values that change
-// on every deploy.
+// on every deploy. Resort pages take theirs from src/data/page-dates.json
+// (see src/data/resort-pages.js).
+
+import { resortPages, resortPageDates } from "./resort-pages.js";
 
 export const SITE = "https://uphillskico.com";
 
@@ -45,6 +48,13 @@ export const pages = [
     changefreq: "yearly",
     priority: "0.3",
   },
+  // One page per resort, in resorts.json (rank) order
+  ...resortPages.map(({ path, slug }) => ({
+    path,
+    lastmod: resortPageDates[slug],
+    changefreq: "monthly",
+    priority: "0.6",
+  })),
 ];
 
 /**

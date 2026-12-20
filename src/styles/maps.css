@@ -107,6 +107,23 @@
   transform: translateX(-3px);
 }
 
+.maps-resort {
+  margin: 1rem 0 0;
+}
+
+.maps-resort a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.maps-resort a:hover {
+  text-decoration-thickness: 3px;
+}
+
 .maps-title {
   color: var(--title);
   font-size: clamp(3.2rem, 12.5vw, 10.5rem);
