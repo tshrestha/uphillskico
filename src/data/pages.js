@@ -8,7 +8,7 @@
 export const SITE = "https://uphillskico.com";
 
 export const pages = [
-  { path: "/", lastmod: "2026-11-01", changefreq: "weekly", priority: "1.0" },
+  { path: "/", lastmod: "2026-12-19", changefreq: "weekly", priority: "1.0" },
   {
     path: "/trailmaps.html",
     lastmod: "2026-01-29",

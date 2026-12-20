@@ -8,7 +8,7 @@
       "season": "2026-27",
       "link": "https://www.winterparkresort.com/the-mountain/uphill-policy",
       "trailMap": "/trailmaps/WinterPark.webp",
-      "note": "Uphill opens for the season on Dec 14, 2026. Sign the waiver and get a 2026–27 armband before you go; last season's armbands aren't accepted",
+      "note": "Open for the season since Dec 14, 2026. Sign the waiver and get a 2026–27 armband before you go; last season's armbands aren't accepted",
       "operationalHoursAccess": true,
       "schedule": "4am-8pm daily. No access 8pm-4am",
       "cost": "Current-season armband required, sold through the uphill page and at Guest Services desks. 2026–27 price not listed there"
@@ -35,9 +35,9 @@
     "uphillPolicy": {
       "rank": 3,
       "season": "2025-26",
-      "link": "https://www.coppercolorado.com/events-activities/winter-activities/uphill-access/",
+      "link": "https://www.coppercolorado.com/events-activities/uphill-access/",
       "trailMap": "/trailmaps/Copper.webp",
-      "note": "Closed for now: as of Dec 14, 2026, Copper says 2026–27 uphill access is not yet permitted. Hours are from its 2025–26 uphill map",
+      "note": "Closed for now: as of Dec 19, 2026, Copper lists 2026–27 uphill access and all eight routes as closed, with registration expected in late December. Hours are from its 2025–26 uphill map",
       "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Before/after hours: 5am-8:30am & 4:30pm-10pm. Daytime routes: 8:30am-3:30pm",
@@ -111,11 +111,10 @@
       "season": "2026-27",
       "link": "https://www.eldora.com/tickets-passes/uphill-access-policies/",
       "trailMap": "/trailmaps/Eldora.webp",
-      "note": "Not open yet: as of its Dec 6, 2026 update, Eldora is still holding uphill for snowmaking. The required 2026–27 Uphill Pass is listed as coming soon. Text UPHILL to (866) 965-6224 for alerts",
-      "openForSeason": false,
+      "note": "Limited early-season access since Dec 17, 2026: weekday mornings only, up Bonanza and down Chute. The standard Frontside Route is still closed for snowmaking. Text UPHILL to (866) 965-6224 for alerts",
       "operationalHoursAccess": true,
-      "schedule": "Designated frontside, backside and select-day early-morning routes. 2026–27 route times not posted yet",
-      "cost": "Free for Ikon and Eldora Alpine season passholders (add the $0 Uphill Pass online). Non-passholder price not posted yet"
+      "schedule": "For now: Mon-Fri 7am-9am only, up Bonanza and down Chute. No weekend, other daytime or evening access until the standard routes open",
+      "cost": "$99/season Uphill Pass. Free for Ikon and Eldora Alpine season passholders (register online). Armband and current-season sticker required"
     }
   },
   {
@@ -214,7 +213,7 @@
       "season": "2025-26",
       "link": "https://skiloveland.com/the-mountain/uphill-access/",
       "trailMap": "/trailmaps/Loveland.webp",
-      "note": "Closed for snowmaking as of Dec 14, 2026. Loveland expects uphill to reopen for 2026–27 in mid to late December. Uphill passes go on sale in December. 2026–27 pricing not posted yet",
+      "note": "Closed for snowmaking as of Dec 19, 2026. Loveland expects uphill to reopen for 2026–27 in mid to late December. Uphill passes go on sale in December. 2026–27 pricing not posted yet",
       "openForSeason": false,
       "operationalHoursAccess": false,
       "schedule": "Before 8am or after 4:30pm only. Route A to top of Ptarmigan Lift",
@@ -227,11 +226,12 @@
     "website": "https://www.granbyranch.com",
     "uphillPolicy": {
       "rank": 16,
-      "link": "https://granbyranch.com/safety-policies/",
+      "season": "2026-27",
+      "link": "https://granbyranch.com/uphill/",
       "trailMap": "/trailmaps/GranbyRanch.webp",
-      "note": "Granby Ranch took its full uphill policy page offline. Hours and discounts are from the last version we could read (Nov 1, 2026). Signed waiver and armband required",
+      "note": "Policy effective Dec 18, 2026, until further notice: uphill is limited to one route, the right edge of Summit Glade. Signed waiver and armband required",
       "operationalHoursAccess": true,
-      "schedule": "6am-9pm on designated uphill trails, off by 9:40pm. On night-ski nights, uphill is allowed on West Mountain only",
+      "schedule": "6am-7pm, on the uphill skier's right edge of Summit Glade only",
       "cost": "$40 uphill pass (ticket window only). 50% off for homeowners and season passholders. 10% donated to Grand Fire"
     }
   },
@@ -243,7 +243,7 @@
       "rank": 17,
       "link": "https://echomtn.com/uphill-access",
       "trailMap": "/trailmaps/EchoMountain.webp",
-      "note": "Closed as of Dec 14, 2026. Uphill opens only once snow conditions allow, so contact Echo before you go. Skis or a snowboard are required for the descent",
+      "note": "Closed as of Dec 19, 2026. Uphill opens only once snow conditions allow, so contact Echo before you go. Skis or a snowboard are required for the descent",
       "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "Weekdays 10am-4:30pm, Weekends 9am-4:30pm. Designated routes only",
@@ -259,7 +259,7 @@
       "season": "2026-27",
       "link": "https://wolfcreekski.com/wcs-snow-report/",
       "trailMap": "/trailmaps/WolfCreek.webp",
-      "note": "No dedicated uphill policy page. Details are from Wolf Creek's Dec 14, 2026 snow report",
+      "note": "No dedicated uphill policy page. Details are from Wolf Creek's Dec 19, 2026 snow report",
       "operationalHoursAccess": true,
       "schedule": "Kelly Boyce to Divide Trail during lift operating hours (currently 9am-4pm)",
       "cost": "Uphill pass required. Buy at shop.wolfcreekski.com"
@@ -300,7 +300,8 @@
       "season": "2026-27",
       "link": "https://sunlightmtn.com/uphill-pass-program/",
       "trailMap": "/trailmaps/Sunlight.webp",
-      "note": "Ute and Sun King uphill routes are open as of Dec 14, 2026",
+      "note": "Closed for now: as of Dec 19, 2026, Sunlight says the Ute and Sun King uphill routes remain closed until snowmaking is finished",
+      "openForSeason": false,
       "operationalHoursAccess": true,
       "schedule": "During and after operating hours on designated uphill routes (Ute and Sun King). Closed during snowmaking",
       "cost": "$50/season (+$5 for new pass media). Free for all Sunlight season passholders. Uphill day tickets also sold"
