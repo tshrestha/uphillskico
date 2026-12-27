@@ -26,9 +26,10 @@
 
 - [x] 4.1 Run `npm run build` and `npm run lint`, and verify both pass without a stale-poster error. Run `node scripts/parity-check.js .baseline/dist dist` and verify it reports no differences.
 - [x] 4.2 With `npm run preview`, check the map with JavaScript disabled and with WebGL2 turned off. Verify that without JavaScript the pins still link to their tickets and no card shows, and that without WebGL2 "Details" works.
-- [ ] 4.3 Run `npm run lighthouse -- <origin>` against a deploy. Verify `/` meets every budget, including accessibility 100 and CLS ≤ 0.1 on mobile and desktop.
-  - Local check on 2026-12-26: accessibility 100 on both, CLS at most 0.05, and mobile performance 98 for both the old and new builds. Still to do: run it on a deploy.
-- [ ] 4.4 Ask the owner to review the card on a phone and on desktop, in both themes. Verify they sign off.
+- [x] 4.3 Run `npm run lighthouse -- <origin>` against a deploy. Verify `/` meets every budget, including accessibility 100 and CLS ≤ 0.1 on mobile and desktop.
+  - Local check on 2026-12-26: accessibility 100 on both, CLS at most 0.05, and mobile performance 98 for both the old and new builds. On production the same day (three runs each): performance 100 on mobile and 99–100 on desktop, accessibility 100, CLS at most 0.01.
+- [x] 4.4 Ask the owner to review the card on a phone and on desktop, in both themes. Verify they sign off.
+  - The owner approved the card on 2026-12-26.
 
 ## Workflow follow-up
 
