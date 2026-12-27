@@ -9,12 +9,15 @@
   overflow: hidden;
   padding: 6rem var(--gutter) clamp(4.25rem, 7vw, 5.75rem);
   color: var(--on-sky);
+  /* The sky stops 2px short, over the page colour: when the hero ends on a
+     fraction of a pixel, the ridge below cannot fully cover its last row */
   background: linear-gradient(
-    170deg,
-    var(--sky-1) 0%,
-    var(--sky-2) 55%,
-    var(--sky-3) 100%
-  );
+      170deg,
+      var(--sky-1) 0%,
+      var(--sky-2) 55%,
+      var(--sky-3) 100%
+    )
+    top / 100% calc(100% - 2px) no-repeat var(--bg);
 }
 
 .resort-hero-inner,
@@ -84,6 +87,11 @@
 
 .resort-meta .pass {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+/* These badges have no fill, so their text sits straight on the sky */
+.resort-meta :is(.pass-ikon, .pass-indie) {
+  color: var(--on-sky);
 }
 
 .resort-site {

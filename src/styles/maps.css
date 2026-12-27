@@ -8,12 +8,14 @@
   overflow: hidden;
   padding: 7.25rem var(--gutter) clamp(5.5rem, 10vw, 8rem);
   color: var(--on-sky);
+  /* The sky stops 2px short, so no line shows under the ridge (resort.css) */
   background: linear-gradient(
-    170deg,
-    var(--sky-1) 0%,
-    var(--sky-2) 55%,
-    var(--sky-3) 100%
-  );
+      170deg,
+      var(--sky-1) 0%,
+      var(--sky-2) 55%,
+      var(--sky-3) 100%
+    )
+    top / 100% calc(100% - 2px) no-repeat var(--bg);
 }
 
 .topo,
