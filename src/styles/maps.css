@@ -134,6 +134,7 @@
   letter-spacing: -0.04em;
   line-height: 0.84;
   text-transform: uppercase;
+  transform-origin: left bottom;
   animation: maps-title-in 1s var(--ease-out) backwards;
 }
 
@@ -141,11 +142,12 @@
   font-size: clamp(2.6rem, 9vw, 7.5rem);
 }
 
+/* Widens with a transform: animating font-stretch re-wrapped long titles
+   partway through and pushed the page down */
 @keyframes maps-title-in {
   from {
     opacity: 0;
-    font-stretch: 80%;
-    transform: translateY(20px);
+    transform: translateY(20px) scaleX(0.75);
   }
 }
 
