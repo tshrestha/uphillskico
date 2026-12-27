@@ -14,7 +14,7 @@ Every link or control that shows visible text SHALL have an accessible name that
 - **THEN** its accessible name contains "1" and "Winter Park" in the order they appear
 - **AND** it identifies the link as opening that resort's trail map
 
-#### Scenario: Ridge flag on the home page
+#### Scenario: Hero map flag on the home page
 - **WHEN** the hero map's flag shows a resort's rank, name and details
 - **THEN** the flag link's accessible name contains that visible text
 - **AND** it identifies the link as jumping to that resort
