@@ -15,7 +15,6 @@
   container-type: inline-size;
   display: grid;
   grid-template-rows: 1fr auto;
-  min-height: clamp(560px, 100svh, 980px);
   overflow: hidden;
   color: var(--on-sky);
   /* The sky ends in the page colour, so the map's soft edges and the
@@ -59,9 +58,10 @@
     opacity 0.9s ease;
 }
 
+/* In the open sky left of the title, the side the terrain is lit from */
 .sun {
-  top: 12%;
-  right: 10%;
+  top: 14%;
+  left: 9%;
   width: clamp(120px, 22vmin, 260px);
   aspect-ratio: 1;
   background: radial-gradient(
@@ -75,8 +75,8 @@
 
 .moon {
   --m: clamp(40px, 6.5vmin, 76px);
-  top: 13%;
-  right: 15%;
+  top: 20%;
+  left: 14%;
   width: var(--m);
   aspect-ratio: 1;
   opacity: 0;
@@ -177,7 +177,7 @@
   position: relative;
   z-index: 2;
   align-self: end;
-  padding: 6.5rem var(--gutter) 0;
+  padding: 5.5rem var(--gutter) 0;
   margin-bottom: calc(var(--stage-h) * var(--title-band) * -1);
   will-change: transform;
 }
@@ -222,7 +222,7 @@
 .hero-word {
   display: block;
   color: var(--title);
-  font-size: clamp(4.6rem, 20.5vw, 21rem);
+  font-size: clamp(3.75rem, 12vw, 12rem);
   font-weight: 900;
   font-stretch: 125%;
   letter-spacing: -0.04em;
@@ -853,16 +853,16 @@
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: clamp(1.5rem, 5vw, 5rem);
-  align-items: end;
+  gap: 0.75rem clamp(1.5rem, 5vw, 5rem);
+  align-items: center;
   max-width: var(--wrap);
-  margin: clamp(0.5rem, 2vw, 1.5rem) auto clamp(3rem, 7vw, 5.5rem);
+  margin: clamp(0.5rem, 2vw, 1.5rem) auto clamp(2.25rem, 5vw, 4rem);
   padding-inline: var(--gutter);
 }
 
 .intro-lead {
   margin: 0;
-  font-size: clamp(1.65rem, 3.7vw, 3.1rem);
+  font-size: clamp(1.25rem, 3vw + 0.6rem, 2.6rem);
   font-weight: 800;
   font-stretch: 112%;
   line-height: 1.04;
@@ -870,29 +870,11 @@
   text-wrap: balance;
 }
 
-.intro-side p {
-  margin: 0 0 1rem;
+.intro-side {
+  margin: 0;
   color: var(--ink-2);
   font-size: 1.05rem;
   line-height: 1.55;
-}
-
-.intro-side .ridge-hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  margin: 0;
-  padding: 0.75rem 0.9rem;
-  border: 1.5px dashed var(--line-2);
-  border-radius: 12px;
-  color: var(--muted);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-
-.ridge-hint .i {
-  margin-top: 0.1rem;
-  color: var(--brand);
 }
 
 /* ---------- Lineup ---------- */
@@ -1578,8 +1560,21 @@
 }
 
 @media (max-width: 640px) {
-  .hero {
-    min-height: clamp(540px, 86svh, 760px);
+  /* Below the title, just above the terrain */
+  .sun {
+    top: 33%;
+    left: 3%;
+    width: 84px;
+  }
+
+  .moon {
+    top: 34%;
+    left: 8%;
+  }
+
+  /* One line, nearly the full width */
+  .hero-word {
+    font-size: 19vw;
   }
 
   .seg label {
@@ -1597,18 +1592,5 @@
 
   .flag-name {
     font-size: 0.88rem;
-  }
-}
-
-/* Phones and portrait tablets: stack the word as UP / HILL */
-@media (max-width: 640px), (max-aspect-ratio: 3/4) {
-  .letters {
-    display: grid;
-    justify-items: center;
-  }
-
-  .hero-word {
-    font-size: clamp(4.6rem, 33vw, 17rem);
-    line-height: 0.82;
   }
 }

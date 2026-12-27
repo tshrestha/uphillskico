@@ -48,6 +48,8 @@ Each pin gets `data-page={resortPath(slug)}`, and `setActive()` copies it to the
 ### D4. The hint text doesn't change
 The hint below the map is also the slider's description, read to keyboard and screen reader visitors. They can't reach "Details" from the map, so mentioning it there would mislead them. The visible label explains itself.
 
+_Update, 2026-12-26: at the owner’s request, the visible hint was removed separately from this change. A shorter, hidden version remains as the slider’s description, and still leaves out "Details" for the same reason._
+
 ## Risks / Trade-offs
 
 - **[The taller card covers more pins on phones]** → Sideways dragging and the arrow keys still reach every pin, and tapping open terrain zooms out. The owner reviews it on a phone.
