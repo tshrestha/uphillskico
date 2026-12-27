@@ -32,8 +32,8 @@
 
   Generate the description from schedule and cost, cut at a word boundary to about 155 characters and leaving out missing fields. Verify Winter Park's title includes 2026–27, Copper Mountain's title has no season, and every description is under about 160 characters.
 - [x] 3.2 Set the canonical and `og:url` to `https://uphillskico.com/resorts/<slug>.html`. Verify across all 24 pages that the canonical equals the page's own URL.
-- [ ] 3.3 Add `SkiResort` JSON-LD (`name`, `url`, `sameAs` website, `address` CO/US) and `BreadcrumbList` JSON-LD (Home → Resort) as `is:inline` `application/ld+json` scripts. Verify the JSON parses on every page, has no properties beyond these, and that Google's Rich Results Test accepts one sample page.
-  - Implemented, and the JSON-LD checks pass on all 24 pages. Still to do: run the Rich Results Test on a deploy preview.
+- [x] 3.3 Add `SkiResort` JSON-LD (`name`, `url`, `sameAs` website, `address` CO/US) and `BreadcrumbList` JSON-LD (Home → Resort) as `is:inline` `application/ld+json` scripts. Verify the JSON parses on every page, has no properties beyond these, and that Google's Rich Results Test accepts one sample page.
+  - Implemented, and the JSON-LD checks pass on all 24 pages. The owner ran the Rich Results Test on the live `/resorts/winter-park.html` on 2026-12-26, and it passed.
 - [x] 3.4 Change the home page `ItemList` items to use the on-site resort page `url`, with the official website in `sameAs`. Verify the parsed ItemList URLs are the top 3 resorts' `/resorts/<slug>.html` URLs.
 
 ## 4. Sitemap dates
@@ -54,12 +54,15 @@
 ## 7. Integration verification
 
 - [x] 7.1 Run `npm run build`, including the inline-script, slug and date checks, and the parity check against the baseline from 1.1. Verify that the existing pages differ only by the ticket name links and the ItemList URLs, and that the only new paths are the 24 `/resorts/<slug>.html` pages.
-- [ ] 7.2 On a Netlify deploy preview:
+- [x] 7.2 On a Netlify deploy preview:
   - run `scripts/url-matrix.js` and diff it against the post-migration matrix; the existing URLs should be unchanged
   - check that `/resorts/winter-park.html` returns 200 with must-revalidate caching
   - check that the CSP header is unchanged
+
+  Checked on production on 2026-12-26. The saved matrix was gone, so the results were compared with the Netlify behaviour recorded in the `migrate-to-astro` design; they match. The CSP equals the one in `public/_headers` before this change.
 - [ ] 7.3 On the deploy preview, load Copper Mountain, Aspen Snowmass and Winter Park in light and dark themes at about 400px and desktop widths. Verify the layout, the viewer and the links work, with no CSP violations or console errors.
-  - Checked on `astro preview` (no `_headers`, so no CSP): layout in both themes at 400px and 1280px, the viewer, the lineup, policy, trail map and feedback links all work, with no console errors. Still to do: repeat on the deploy preview.
+  - Checked on `astro preview` (no `_headers`, so no CSP): layout in both themes at 400px and 1280px, the viewer, the lineup, policy, trail map and feedback links all work, with no console errors. Repeated on production on 2026-12-26: links, viewer and themes work, with no CSP violations or console errors.
+  - That run found two light-theme bugs: the pass badge was too faint on the hero (Ikon about 3.1:1, Indie about 1.1:1), and a 1 px line showed under the hero's ridge edge. Both are fixed in `resort.css` and checked on `astro preview` on all 24 pages, in both themes at 400px and 1280px: badge contrast is at least 4.5:1 and the line is gone. Still to do: confirm on the deployed site.
 
 ## Workflow follow-up
 

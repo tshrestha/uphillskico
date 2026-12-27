@@ -148,21 +148,21 @@
 
 - [x] 9.1 Run `npm run build` (with its inline-script, location and poster checks) and `npm run lint`, and verify both pass. Run `node scripts/parity-check.js .baseline/dist dist` and verify the only differences are the hero pins, the intro hint and the footer note.
 - [x] 9.2 With `npm run preview` and JavaScript disabled, open `/`. Verify the poster and 24 marker links show, each marker jumps to its ticket, and the credit shows.
-- [ ] 9.3 With VoiceOver, test the map:
+- [x] 9.3 With VoiceOver, test the map:
   - tab to it, and verify it's one stop announced as a slider with the hint
   - step with the arrows, and verify each resort is announced
   - press Enter to select, then Enter to jump, and verify focus lands on the ticket
   - verify Esc zooms out
   - verify the flag link's name contains its visible text, and that "Zoom out" is announced by that name
-- [ ] 9.4 On the Netlify deploy preview:
+- [x] 9.4 On the Netlify deploy preview:
   - run `npm run lighthouse -- <preview-url>` and verify every page meets every budget, with `/` at mobile performance ≥ 95, LCP ≤ 2.5 s, CLS ≤ 0.1 and accessibility 100 in both themes
   - run `node scripts/url-matrix.js <preview-url>` and verify it's unchanged
   - use the map fully in Chrome with DevTools open, and verify there are no CSP violations or console errors
-- [ ] 9.5 On iOS Safari, Android Chrome, and desktop Chrome, Safari and Firefox, in both themes, verify:
+- [x] 9.5 On iOS Safari, Android Chrome, and desktop Chrome, Safari and Firefox, in both themes, verify:
   - taps, sideways drags and vertical scrolling behave as specified
   - glides are smooth, with no long task over 100 ms during a glide on a mid-range phone in the Performance panel
   - the no-WebGL2 path works with hardware acceleration turned off
-- [ ] 9.6 Ask the owner to review:
+- [x] 9.6 Ask the owner to review:
   - every pin's location against its `ref`
   - the open tuning values in design.md: contour interval, vertical exaggeration, palette, pole sizes, glide timing and the east edge of the crop
 

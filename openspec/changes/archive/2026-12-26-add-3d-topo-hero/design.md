@@ -260,6 +260,24 @@ A small SVG compass shows the ground plane as the camera sees it. Its ring and t
    - have the owner check every pin's location
 5. **Rollback:** Netlify instant rollback. No data migration is involved; `resorts.json` is untouched.
 
+## Final Values
+
+The tuning values left open during planning, as shipped on `main` and signed off by the owner on 2026-12-26 (task 9.6). Where an earlier section describes a value from before a later review, these are the current ones.
+
+| Value | Final | Set in |
+| --- | --- | --- |
+| Contour interval | 200 m, with 100 m contours fading in when framed; index line every 1,000 m | `CONTOUR_METRES`, `detailFor()` in `src/map-style.js` |
+| Vertical exaggeration | 12× wide, 18× narrow | `MAP_VIEW.shapes` in `src/map-camera.js` |
+| North–south stretch | 1.6× | `MAP_VIEW.stretchNS` |
+| Stage and overview pitch | wide 2.4:1 at 25°, narrow 1:1 at 46° | `MAP_VIEW.shapes` |
+| Framed view | wide 60 km at 40°, narrow 46 km at 50° | `MAP_VIEW.shapes` |
+| Pole height | 3.5% (worst or no rank) to 15% (best rank) of the stage height | `MAP_VIEW.pole` |
+| Glide | 900 ms, ease in and out | `GLIDE_MS` in `src/terrain3d.js` |
+| Terrain crop | W −109.6°, E −102.8°, S 35.2°, N 42.7° | `CROP` in `scripts/generate-terrain.js` |
+| Heightmap | 412 × 454 px | `WIDTH` in `scripts/generate-terrain.js` |
+| Palette, light | low `#8fa8f0`, high `#ffffff`, shade `#2a45c0`, contour `rgba(15, 30, 130, 0.32)`, index `rgba(15, 30, 130, 0.6)`, glow `#ffc22e` | `--map-*` in `src/styles/site.css` |
+| Palette, dark | low `#0c1542`, high `#7d8ad6`, shade `#010312`, contour `rgba(170, 190, 255, 0.22)`, index `rgba(170, 190, 255, 0.45)`, glow `#ffcd4a` | `--map-*` in `src/styles/site.css` |
+
 ## Open Questions
 
-- Final values for contour interval, vertical exaggeration, palette, pole sizes, glide timing, heightmap width and the exact east edge of the crop. Tune these on the preview with the owner; none of them changes the specs or tasks.
+None.

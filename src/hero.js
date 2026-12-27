@@ -158,7 +158,10 @@ function loadTerrain(hero, controller) {
    -------------------------------------------------------------------------- */
 function createMap(stage, map, { onJump, onActivate }) {
   const flag = document.getElementById("ridgeFlag");
-  const card = document.getElementById("ridgeFlagLink");
+  const card = document.getElementById("ridgeFlagCard");
+  const jumpLink = document.getElementById("ridgeFlagLink");
+  const pageLink = document.getElementById("ridgeFlagPage");
+  const pageNameEl = document.getElementById("ridgeFlagPageName");
   const rankEl = document.getElementById("ridgeFlagRank");
   const nameEl = document.getElementById("ridgeFlagName");
   const metaEl = document.getElementById("ridgeFlagMeta");
@@ -168,6 +171,7 @@ function createMap(stage, map, { onJump, onActivate }) {
   const pins = [...map.querySelectorAll(".pin")].map((el) => ({
     el,
     slug: el.dataset.slug,
+    page: el.dataset.page,
     name: el.dataset.name,
     rank: Number(el.dataset.rank),
     pass: el.dataset.pass,
@@ -206,7 +210,11 @@ function createMap(stage, map, { onJump, onActivate }) {
   // "Zoom out": only with the 3D view, and only while a resort is framed
   let zoomButton = null;
   const syncZoomButton = () => {
-    if (zoomButton) zoomButton.hidden = !(view && selected);
+    const hidden = !(view && selected);
+    if (!zoomButton || zoomButton.hidden === hidden) return;
+    zoomButton.hidden = hidden;
+    // The flag card keeps clear of the button
+    placeFlag();
   };
   const notify = () => {
     syncZoomButton();
@@ -249,7 +257,19 @@ function createMap(stage, map, { onJump, onActivate }) {
     if (px - half < margin) shift = margin - (px - half);
     else if (px + half > size.w - margin) shift = size.w - margin - (px + half);
     card.style.setProperty("--shift", `${shift}px`);
-    card.style.setProperty("--lift", "0px");
+    // Hanging below its pin, the card can reach the stage's foot or the
+    // "Zoom out" button: pull it back up clear of them
+    let floor = size.h - margin;
+    if (
+      zoomButton &&
+      !zoomButton.hidden &&
+      px + shift + half > zoomButton.offsetLeft - margin
+    ) {
+      floor = zoomButton.offsetTop - 8;
+    }
+    const bottom = below ? g.y + FLAG_POLE + card.offsetHeight : 0;
+    const lift = Math.min(0, floor - bottom);
+    card.style.setProperty("--lift", `${lift}px`);
   }
 
   // What the flag card says about access: that uphill isn't open for the
@@ -276,7 +296,9 @@ function createMap(stage, map, { onJump, onActivate }) {
     nameEl.textContent = p.name;
     const access = accessInfo(p);
     metaEl.innerHTML = `${getPassLabel(p.pass)} · ${icon(access.icon)}${access.text}`;
-    card.href = `#resort-${p.slug}`;
+    jumpLink.href = `#resort-${p.slug}`;
+    pageLink.href = p.page;
+    pageNameEl.textContent = p.name;
 
     flag.hidden = false;
     placeFlag();
@@ -405,7 +427,8 @@ function createMap(stage, map, { onJump, onActivate }) {
     }
   });
 
-  card.addEventListener("click", (e) => {
+  // "Details" beside it is an ordinary link to the resort's page
+  jumpLink.addEventListener("click", (e) => {
     e.preventDefault();
     jump();
   });

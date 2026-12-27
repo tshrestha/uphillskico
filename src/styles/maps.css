@@ -8,12 +8,14 @@
   overflow: hidden;
   padding: 7.25rem var(--gutter) clamp(5.5rem, 10vw, 8rem);
   color: var(--on-sky);
+  /* The sky stops 2px short, so no line shows under the ridge (resort.css) */
   background: linear-gradient(
-    170deg,
-    var(--sky-1) 0%,
-    var(--sky-2) 55%,
-    var(--sky-3) 100%
-  );
+      170deg,
+      var(--sky-1) 0%,
+      var(--sky-2) 55%,
+      var(--sky-3) 100%
+    )
+    top / 100% calc(100% - 2px) no-repeat var(--bg);
 }
 
 .topo,
@@ -132,6 +134,7 @@
   letter-spacing: -0.04em;
   line-height: 0.84;
   text-transform: uppercase;
+  transform-origin: left bottom;
   animation: maps-title-in 1s var(--ease-out) backwards;
 }
 
@@ -139,11 +142,12 @@
   font-size: clamp(2.6rem, 9vw, 7.5rem);
 }
 
+/* Widens with a transform: animating font-stretch re-wrapped long titles
+   partway through and pushed the page down */
 @keyframes maps-title-in {
   from {
     opacity: 0;
-    font-stretch: 80%;
-    transform: translateY(20px);
+    transform: translateY(20px) scaleX(0.75);
   }
 }
 

@@ -231,6 +231,7 @@ const imageAlt =
                 class={`pin t${pin.tier}`}
                 href={`#resort-${pin.slug}`}
                 data-slug={pin.slug}
+                data-page={resortPath(pin.slug)}
                 data-name={pin.name}
                 data-rank={pin.rank}
                 data-pass={pin.pass}
@@ -246,15 +247,21 @@ const imageAlt =
           ))}
         </ul>
         <div class="ridge-flag" id="ridgeFlag" hidden>
-          <a class="flag-card" id="ridgeFlagLink" href="#resorts" tabindex="-1">
-            <span class="visually-hidden">Jump to </span>
-            <span class="rank-chip t1" id="ridgeFlagRank">1</span>
-            <span class="flag-text">
-              <span class="flag-name" id="ridgeFlagName"></span>
-              <span class="flag-meta" id="ridgeFlagMeta"></span>
-            </span>
-            <svg class="i" aria-hidden="true"><use href="#i-arrow-down" /></svg>
-          </a>
+          <div class="flag-card" id="ridgeFlagCard">
+            <a class="flag-jump" id="ridgeFlagLink" href="#resorts" tabindex="-1">
+              <span class="visually-hidden">Jump to </span>
+              <span class="rank-chip t1" id="ridgeFlagRank">1</span>
+              <span class="flag-text">
+                <span class="flag-name" id="ridgeFlagName"></span>
+                <span class="flag-meta" id="ridgeFlagMeta"></span>
+              </span>
+              <svg class="i" aria-hidden="true"><use href="#i-arrow-down" /></svg>
+            </a>
+            <a class="flag-page" id="ridgeFlagPage" href="#resorts" tabindex="-1"
+              >Details<span class="visually-hidden"> for <span id="ridgeFlagPageName"></span></span
+              ><svg class="i" aria-hidden="true"><use href="#i-arrow-right" /></svg
+            ></a>
+          </div>
         </div>
       </div>
       <div class="map-compass" aria-hidden="true" style={compassStyle}>
@@ -276,26 +283,17 @@ const imageAlt =
 
   {/* prettier-ignore */}
   <section class="intro" aria-label="About this guide">
-    <p class="intro-lead">
-      Where, when and what it costs to skin up Colorado’s ski resorts this
-      season.
+    <p class="intro-lead">Uphill hours, costs and rules</p>
+    <p class="intro-side">
+      Before first chair, after last chair, or right alongside the lifts:
+      every resort’s uphill rules in one place, ranked by how easy they make
+      it to earn your turns.
     </p>
-    <div class="intro-side">
-      <p>
-        Before first chair, after last chair, or right alongside the lifts:
-        every resort’s uphill rules in one place, ranked by how easy they make
-        it to earn your turns.
-      </p>
-      <p class="ridge-hint" id="ridge-hint">
-        <svg class="i" aria-hidden="true"><use href="#i-swipe" /></svg>
-        <span
-          >Each pin above is a resort, standing where it really is. Taller pins
-          mean better uphill access, and south to north runs left to right.
-          Hover or drag to preview, click or use the arrow keys to zoom in,
-          then use the flag or press Enter to jump to the resort.</span
-        >
-      </p>
-    </div>
+    {/* Not shown: the map's description for screen readers (hero.js) */}
+    <p id="ridge-hint" hidden>
+      Resorts run from south to north. Use the arrow keys to zoom in on a
+      resort, then press Enter to jump to it.
+    </p>
   </section>
 
   {/* prettier-ignore */}
