@@ -48,9 +48,9 @@ The site SHALL serve its pages at exactly these URLs, each returning HTTP 200 fr
 - **WHEN** the set of HTML page paths in the new build is compared with the previous build
 - **THEN** every previous path is still present and unchanged, and the only new path is `/feedback.html`
 
-#### Scenario: Host-level URL variants unchanged
-- **WHEN** host-generated variants such as `/trailmaps`, `/trailmaps/` or `/trailmaps/aspen/` are requested
-- **THEN** each returns the same status code and redirect target as before the change
+#### Scenario: Host-level URL variants serve the page
+- **WHEN** host-generated variants such as `/index`, `/trailmaps`, `/trailmaps/` or `/trailmaps/aspen/` are requested
+- **THEN** each returns HTTP 200 with that page's HTML, and its canonical link names the page's listed URL
 
 ### Requirement: Client scripts enhance prerendered content
 Interactive behaviour SHALL work on top of the prerendered content and SHALL NOT be needed to read it. This covers resort search and filters, autocomplete, the hero map's preview, selection and jump to a ticket, the trail map viewer, trail map search and the theme toggle.

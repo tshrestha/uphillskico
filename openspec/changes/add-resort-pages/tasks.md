@@ -60,9 +60,9 @@
   - check that the CSP header is unchanged
 
   Checked on production on 2026-12-26. The saved matrix was gone, so the results were compared with the Netlify behaviour recorded in the `migrate-to-astro` design; they match. The CSP equals the one in `public/_headers` before this change.
-- [ ] 7.3 On the deploy preview, load Copper Mountain, Aspen Snowmass and Winter Park in light and dark themes at about 400px and desktop widths. Verify the layout, the viewer and the links work, with no CSP violations or console errors.
+- [x] 7.3 On the deploy preview, load Copper Mountain, Aspen Snowmass and Winter Park in light and dark themes at about 400px and desktop widths. Verify the layout, the viewer and the links work, with no CSP violations or console errors.
   - Checked on `astro preview` (no `_headers`, so no CSP): layout in both themes at 400px and 1280px, the viewer, the lineup, policy, trail map and feedback links all work, with no console errors. Repeated on production on 2026-12-26: links, viewer and themes work, with no CSP violations or console errors.
-  - That run found two light-theme bugs: the pass badge was too faint on the hero (Ikon about 3.1:1, Indie about 1.1:1), and a 1 px line showed under the hero's ridge edge. Both are fixed in `resort.css` and checked on `astro preview` on all 24 pages, in both themes at 400px and 1280px: badge contrast is at least 4.5:1 and the line is gone. Still to do: confirm on the deployed site.
+  - That run found two light-theme bugs: the pass badge was too faint on the hero (Ikon about 3.1:1, Indie about 1.1:1), and a 1 px line showed under the hero's ridge edge. Both are fixed in `resort.css` and checked on `astro preview` on all 24 pages, in both themes at 400px and 1280px: badge contrast is at least 4.5:1 and the line is gone. Confirmed on production on 2026-12-26 on Copper Mountain, Aspen Snowmass, Winter Park and Loveland: badge contrast is at least 4.8:1, there is no line, and there are no CSP or console errors.
 
 ## Workflow follow-up
 

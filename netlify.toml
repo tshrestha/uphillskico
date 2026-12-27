@@ -1,0 +1,7 @@
+# Build command, publish directory and form detection are set in the Netlify
+# dashboard; headers are in public/_headers.
+
+# Keep links as built (/resorts/vail.html). "Pretty URLs" rewrote them to
+# /resorts/vail, which disagreed with the canonical tags and the sitemap.
+[build.processing.html]
+  pretty_urls = false
