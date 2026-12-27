@@ -532,7 +532,8 @@
 .map-compass {
   --squash: var(--squash-wide);
   position: absolute;
-  z-index: 110;
+  /* Above the pins, below the flag card */
+  z-index: 5;
   left: 4%;
   bottom: 6%;
   width: 96px;
@@ -708,18 +709,62 @@
   bottom: 30px;
   left: 0;
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.4rem 0.6rem 0.4rem 0.4rem;
+  overflow: hidden;
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--shadow-pop);
-  text-decoration: none;
   white-space: nowrap;
   pointer-events: auto;
   transform: translate(calc(-50% + var(--shift, 0px)), var(--lift, 0px));
   transition: transform 0.4s var(--ease-spring);
+}
+
+/* The card's two links: jump to the ticket, and open the resort's page */
+.flag-jump,
+.flag-page {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.flag-jump:focus-visible,
+.flag-page:focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+
+.flag-jump {
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem 0.4rem 0.4rem;
+}
+
+.flag-page {
+  justify-content: center;
+  gap: 0.3rem;
+  padding-inline: 0.8rem 0.7rem;
+  border-left: 1px solid var(--line);
+  font-size: 0.82rem;
+  font-weight: 700;
+  transition: background-color 0.2s ease;
+}
+
+.flag-page:hover {
+  background: var(--paper-2);
+}
+
+/* Narrow stage (see above): no room beside the text, so a second row */
+@media (max-aspect-ratio: 1/1) {
+  .flag-card {
+    flex-direction: column;
+  }
+
+  .flag-page {
+    min-height: 40px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }
 
 /* Near the title band the card hangs below the pin instead */
@@ -775,14 +820,33 @@
   height: 0.95rem;
 }
 
-.flag-card > .i {
+.flag-jump > .i,
+.flag-page > .i {
   color: var(--muted);
-  transition: transform 0.25s var(--ease-spring);
 }
 
-.flag-card:hover > .i {
-  transform: translateY(2px);
+.flag-jump > .i {
+  margin-left: auto;
+}
+
+.flag-jump:hover > .i,
+.flag-page:hover > .i {
   color: var(--ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flag-jump > .i,
+  .flag-page > .i {
+    transition: transform 0.25s var(--ease-spring);
+  }
+
+  .flag-jump:hover > .i {
+    transform: translateY(2px);
+  }
+
+  .flag-page:hover > .i {
+    transform: translateX(2px);
+  }
 }
 
 /* ---------- Intro ---------- */
@@ -1527,7 +1591,7 @@
     display: none;
   }
 
-  .flag-card {
+  .flag-jump {
     padding: 0.35rem 0.5rem 0.35rem 0.35rem;
   }
 

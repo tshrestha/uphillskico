@@ -40,6 +40,8 @@ Each pin gets `data-page={resortPath(slug)}`, and `setActive()` copies it to the
 - **Wide:** "Details" is a column at the card's right end, with a thin divider.
 - **Narrow** (the stage's existing narrow breakpoint): "Details" is a full-width second row, 40 px tall, with the divider above it. The card grows from 45 px to about 86 px tall, and no wider.
 - **Staying inside the map:** `placeFlag()` already uses the measured height to decide between above and below. On a 320 px screen, a card hanging below a tall pin could run up to about 20 px past the stage's foot. `placeFlag()` sets `--lift` to pull it back inside, as `--shift` does sideways.
+- **Clear of "Zoom out":** the taller card hangs below its pin more often on phones, where it ran under the "Zoom out" button. While that button shows and the card would reach it, `--lift` stops the card 8 px above it. On a 320 px screen the card then covers the bottom 14 px of the selected pin.
+- **Over the compass:** at 320 px the card can reach the compass, which used to draw on top of it. The compass now sits below the card and above the pins.
 - **Rejected: an icon-only link on phones.** It still doesn't fit at 320 px, and an arrow alone doesn't say what it opens.
 - **Rejected: shortening the details line on phones.** Whether uphill is allowed is the most useful thing on the card.
 
